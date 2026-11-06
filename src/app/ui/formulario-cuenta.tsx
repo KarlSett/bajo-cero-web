@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import Marca from "../tienda/marca";
 import { textoTienda, titulosTienda } from "../tienda/fuentes";
 import { useRouter } from "next/navigation";
@@ -167,12 +168,22 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
   if (empleado) return contenido;
 
   return (
-    <div className={`${login ? styles.pantalla + " " + styles.loginVisual : styles.pantalla} ${textoTienda.variable} ${titulosTienda.variable}`}>
-      <aside className={styles.marca}>
-        <Link className={styles.sello} href="/" aria-label="Volver a BajoCero"><Marca tono="original" /></Link>
-        <p className={styles.etiqueta}>BAJOCERO · AGUA PURIFICADA Y DERIVADOS</p>
-        <h2>{accesoPersonal ? "Tu espacio de trabajo." : login ? "Qué gusto verte." : "Empieza con BajoCero."}</h2>
-        <p>{accesoPersonal ? "El equipo que lleva la pureza más lejos." : "Una cuenta para tus compras como particular o empresa."}</p>
+    <div className={`${styles.pantalla} ${login ? styles.loginVisual : styles.registroVisual} ${textoTienda.variable} ${titulosTienda.variable}`}>
+      <aside className={`${styles.marca} ${!login ? styles.marcaRegistro : ""}`}>
+        <Link className={styles.sello} href="/" aria-label="Volver a BajoCero"><Marca tono={login ? "original" : "adaptable"} /></Link>
+        {login ? <>
+          <p className={styles.etiqueta}>BAJOCERO · AGUA PURIFICADA Y DERIVADOS</p>
+          <h2>{accesoPersonal ? "Tu espacio de trabajo." : "Qué gusto verte."}</h2>
+          <p>{accesoPersonal ? "El equipo que lleva la pureza más lejos." : "Una cuenta para tus compras como particular o empresa."}</p>
+        </> : <>
+          <div className={styles.textoRegistro}>
+            <p className={styles.etiqueta}>TUS COMPRAS, A TU MANERA</p>
+            <h2>Empieza con<br />Bajo Cero.</h2>
+            <p>Una cuenta para tus compras como particular o empresa.</p>
+          </div>
+          <div className={styles.imagenRegistro} aria-hidden="true"><Image src="/catalogo-oficial/equipo-20l.webp" alt="" fill sizes="(max-width: 420px) 76px, (max-width: 700px) 110px, 220px" quality={85} className={styles.productoRegistro} /></div>
+          <p className={styles.origenRegistro}>De Chuquisaca, para tu mesa.</p>
+        </>}
       </aside>
       <main className={styles.contenido}>
         {contenido}

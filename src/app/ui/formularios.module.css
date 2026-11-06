@@ -265,3 +265,65 @@
   .pantalla .sello { width:115px; }
   .pantalla .tarjeta { border-radius:0 0 .65rem .65rem; }
 }
+.registroVisual {
+  grid-template-columns: minmax(15.5rem, 21rem) minmax(0, 41rem);
+  gap: .75rem;
+  align-items: stretch;
+}
+.registroVisual .marcaRegistro {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border: 1px solid var(--borde);
+  border-radius: 1.5rem;
+  background: #edf5f8;
+  color: #173b54;
+}
+.registroVisual .marcaRegistro .sello {
+  display: block;
+  width: 10rem;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+.registroVisual .textoRegistro { display: grid; gap: 1rem; }
+.registroVisual .textoRegistro .etiqueta { margin: 0; font-size: .6rem; line-height: 1.7; letter-spacing: .14em; color: #52788e; }
+.registroVisual .textoRegistro h2 { margin: 0; font-size: clamp(2rem, 3.2vw, 2.8rem); line-height: 1.12; letter-spacing: -.045em; color: #173b54; }
+.registroVisual .textoRegistro p:last-child { margin: 0; max-width: 26ch; font-size: .82rem; line-height: 1.8; color: #527084; }
+.imagenRegistro { position: relative; flex: 0 0 auto; width: 100%; height: 16rem; margin-top: auto; }
+.productoRegistro { object-fit: contain; }
+.registroVisual .marcaRegistro .origenRegistro { margin: 0; padding-top: 1.2rem; border-top: 1px solid #d1e2ea; max-width: none; font-size: .65rem; line-height: 1.6; letter-spacing: .02em; color: #527084; }
+.registroVisual .tarjeta { border-radius: 1.5rem; padding: clamp(1.5rem, 3vw, 2.75rem); }
+:global([data-tema="oscuro"]) .registroVisual .marcaRegistro { background: #102b3d; }
+:global([data-tema="oscuro"]) .registroVisual .textoRegistro h2 { color: #e7f2f8; }
+:global([data-tema="oscuro"]) .registroVisual .textoRegistro .etiqueta,
+:global([data-tema="oscuro"]) .registroVisual .textoRegistro p:last-child,
+:global([data-tema="oscuro"]) .registroVisual .marcaRegistro .origenRegistro { color: #abc4d4; border-color: #2b485b; }
+@media (max-width: 700px) {
+  .registroVisual { grid-template-columns: minmax(0, 38rem); }
+  .registroVisual .marcaRegistro { display: grid; grid-template-columns: minmax(0, 1fr) 6.875rem; gap: 1.25rem; padding: 1.5rem; border-radius: 1.25rem; }
+  .registroVisual .marcaRegistro .sello { grid-column: 1; width: 8rem; }
+  .textoRegistro { grid-column: 1; }
+  .registroVisual .textoRegistro { gap: .65rem; }
+  .registroVisual .textoRegistro h2 { font-size: 1.8rem; max-width: none; }
+  .registroVisual .textoRegistro p:last-child { font-size: .72rem; max-width: 26ch; }
+  .imagenRegistro { grid-column: 2; grid-row: 1 / 3; height: 13rem; margin: 0; align-self: center; }
+  .registroVisual .marcaRegistro .origenRegistro { grid-column: 1 / -1; padding-top: .9rem; }
+  .registroVisual .tarjeta { border-radius: 1.25rem; }
+}
+@media (max-width: 420px) {
+  .registroVisual .marcaRegistro { grid-template-columns: minmax(0, 1fr) 4.75rem; gap: 1rem; padding: 1.25rem; }
+  .registroVisual .textoRegistro h2 { font-size: 1.55rem; }
+  .imagenRegistro { height: 11rem; }
+}
