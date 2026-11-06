@@ -6,5 +6,5 @@ export default async function Login({
   searchParams: Promise<{ tipo?: string | string[] }>;
 }) {
   const { tipo } = await searchParams;
-  return <FormularioCuenta modo="login" tipoLogin={tipo === "empleado" ? "empleado" : "cliente"} />;
+  return <FormularioCuenta key={tipo === "empleado" ? "empleado" : "cliente"} modo="login" tipoLogin={tipo === "empleado" ? "empleado" : "cliente"} />;
 }

@@ -68,3 +68,9 @@ body :focus-visible { outline: 3px solid #31a9d7; outline-offset: 3px; }
 .tema-oscuro, [data-tema="oscuro"] .tema-claro { display: none; }
 [data-tema="oscuro"] .tema-oscuro { display: inline; }
 [data-tema="oscuro"] .icono-tema { background: #ffcf77; box-shadow: 0 0 0 3px #ffcf7740; }
+
+.cambiar-tema[data-compacto] { position:static; z-index:auto; flex-shrink:0; gap:.6rem; padding:.6rem .75rem; min-height:36px; border-radius:999px; box-shadow:none; font-size:10px; font-weight:600; border-color:var(--borde); transition:background .25s,color .25s,transform .2s; }
+.cambiar-tema[data-compacto]:hover { transform:translateY(-2px); }
+.cambiar-tema[data-compacto] .icono-tema { width:.8rem; height:.8rem; }
+@media(max-width:1100px) { .cambiar-tema[data-compacto] { width:35px; height:35px; padding:0; justify-content:center; }.cambiar-tema[data-compacto] .tema-claro,.cambiar-tema[data-compacto] .tema-oscuro { display:none; } }
+@media(prefers-reduced-motion:reduce) { .cambiar-tema[data-compacto] { transition:none; }.cambiar-tema[data-compacto]:hover { transform:none; } }

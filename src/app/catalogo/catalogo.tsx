@@ -1,0 +1,29 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { productos,categorias,moneda } from "../tienda/datos";
+import { useTienda } from "../tienda/interacciones";
+import Foto from "../tienda/foto-producto";
+import Icono from "../tienda/icono";
+import styles from "../tienda/tienda.module.css";
+
+export default function CatalogoPublico({ categoriaInicial,productoInicial="" }: { categoriaInicial:string; productoInicial?:string }) {
+  const entrada = categoriaInicial === "Agua purificada" ? "Agua de mesa" : categoriaInicial;
+  const [categoria,setCategoria] = useState(categorias.includes(entrada) ? entrada : "Todos");
+  const [consulta,setConsulta] = useState(""); const [orden,setOrden] = useState("");
+  const [cantidades,setCantidades] = useState<Record<string,number>>({});
+  const { abrirProducto,agregar,ultimoAgregado } = useTienda();
+  const solicitado = useRef(false);
+  useEffect(()=>{if(productoInicial && !solicitado.current){solicitado.current=true;abrirProducto(productoInicial);}},[productoInicial,abrirProducto]);
+  const filtrados = useMemo(()=>{
+    const limpiar=(t:string)=>t.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
+    const lista=productos.filter(p=>(categoria==="Todos"||p.categoria===categoria)&&limpiar(`${p.nombre} ${p.presentacion} ${p.descripcion}`).includes(limpiar(consulta.trim())));
+    return orden ? lista.sort((a,b)=>orden==="menor"?a.precio-b.precio:b.precio-a.precio) : lista;
+  },[categoria,consulta,orden]);
+  return <div className={styles.catalogoDistribucion}>
+    <aside className={styles.catalogoLateral}><h2>Nuestros productos</h2><div className={styles.tabs} aria-label="Categorías">{categorias.map(c=><button key={c} type="button" aria-pressed={c===categoria} onClick={()=>setCategoria(c)}><span>{c}</span><small>{c==="Todos"?productos.length:productos.filter(p=>p.categoria===c).length}</small></button>)}</div><div className={styles.catalogoDocumento}><span>EL CATÁLOGO ORIGINAL</span><p>También puedes consultarlo en PDF.</p><a href="/catalogo-oficial/catalogo-bajo-cero.pdf" target="_blank" rel="noreferrer">Abrir catálogo ↗</a></div></aside>
+    <section className={styles.catalogoContenido} aria-label="Listado de productos"><div className={styles.filtros}><label className={styles.buscador}><Icono nombre="buscar" /><input aria-label="Buscar productos" placeholder="Buscar agua, hielo, pulpas…" value={consulta} onChange={e=>setConsulta(e.target.value)} /></label><select aria-label="Ordenar productos" value={orden} onChange={e=>setOrden(e.target.value)}><option value="">Orden del catálogo</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option></select></div><div className={styles.resultadosCatalogo} role="status"><span>{categoria==="Todos"?"Todos los productos":categoria}</span><span>{filtrados.length} presentaciones</span></div>
+      {filtrados.length ? <div className={`${styles.grillaProductos} ${styles.cambioCategoria}`} key={`${categoria}-${orden}`}>{filtrados.map((p,i)=><article className={styles.producto} id={`producto-${p.id}`} key={p.id} style={{animationDelay:`${Math.min(i,5)*22}ms`}}><button type="button" className={styles.productoFotoBoton} aria-haspopup="dialog" aria-label={`Ver detalles de ${p.nombre}`} onClick={()=>abrirProducto(p.id)}><Foto producto={p} />{p.etiqueta&&<span className={styles.productoEtiqueta}>{p.etiqueta}</span>}<span className={styles.verDetalle}>Vista rápida ↗</span></button><div className={styles.productoDatos}><small>{p.presentacion}</small><h2><button type="button" className={styles.nombreProductoBoton} onClick={()=>abrirProducto(p.id)}>{p.nombre}</button></h2><p className={styles.precio}>{moneda(p.precio)}<small>{p.presentacion.startsWith("Pack")?"/ pack":"/ unidad"}</small></p><div className={styles.productoAcciones}><div className={styles.cantidad}><button type="button" aria-label={`Restar ${p.nombre}`} disabled={(cantidades[p.id]||1)<=1} onClick={()=>setCantidades({...cantidades,[p.id]:Math.max(1,(cantidades[p.id]||1)-1)})}>−</button><span aria-label={`Cantidad de ${p.nombre}`}>{cantidades[p.id]||1}</span><button type="button" aria-label={`Sumar ${p.nombre}`} disabled={(cantidades[p.id]||1)>=999} onClick={()=>setCantidades({...cantidades,[p.id]:Math.min(999,(cantidades[p.id]||1)+1)})}>+</button></div><button className={styles.agregar} type="button" data-agregado={ultimoAgregado===p.id||undefined} onClick={()=>agregar(p,cantidades[p.id]||1)}>{ultimoAgregado===p.id?"Agregado ✓":<>Agregar <Icono nombre="carrito" /></>}</button></div></div></article>)}</div> : <div className={styles.sinResultados}><Icono nombre="buscar" /><h2>No encontramos ese producto.</h2><p>Prueba con otro nombre o categoría.</p><button className={styles.botonSecundario} onClick={()=>{setConsulta("");setCategoria("Todos");}}>Ver todos los productos</button></div>}
+      <p className={styles.nota}>Fotografías y precios del catálogo oficial de Bajo Cero. La vigencia de los precios, los sabores, los colores y la disponibilidad se confirman antes del pedido. Las recargas no incluyen envase nuevo.</p>
+    </section>
+  </div>;
+}

@@ -4,8 +4,8 @@ import "./globals.css";
 import Tema from "./ui/tema";
 
 export const metadata: Metadata = {
-  title: "BajoCero",
-  description: "Frontend web del sistema BajoCero",
+  title: "Bajo Cero | Agua de mesa y derivados",
+  description: "Conoce el catálogo oficial de Bajo Cero. Agua de mesa, saborizadas, hielo y pulpas de fruta de una empresa chuquisaqueña.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

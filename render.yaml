@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: bajo-cero-frontend
+    runtime: node
+    plan: free
+    branch: dev
+    buildCommand: npm ci --include=dev && npm run test:sprints && npm run build
+    startCommand: npm run start -- --hostname 0.0.0.0 --port $PORT
+    healthCheckPath: /api/salud
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NEXT_PUBLIC_API_URL
+        value: https://proyectointegrador2026-2.onrender.com
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"

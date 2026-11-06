@@ -7,7 +7,7 @@ import type { EmpleadoFila } from "./equipo-demo";
 
 const normalizar = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
-export default function Empleados({ filas }: { filas: EmpleadoFila[] }) {
+export default function Empleados({ filas, demo = true }: { filas: EmpleadoFila[]; demo?: boolean }) {
   const [busqueda, setBusqueda] = useState("");
   const [rol, setRol] = useState("");
   const [estado, setEstado] = useState("");
@@ -26,7 +26,7 @@ export default function Empleados({ filas }: { filas: EmpleadoFila[] }) {
         <label>Estado<select value={estado} onChange={(e) => setEstado(e.target.value)}><option value="">Todos los estados</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option></select></label>
         <button type="button" onClick={() => { setBusqueda(""); setRol(""); setEstado(""); }}>Limpiar filtros</button>
       </div>
-      <p role="status" className={styles.resultados}>{resultados.length} de {filas.length} empleados · Datos de prueba</p>
+      <p role="status" className={styles.resultados}>{resultados.length} de {filas.length} empleados en esta consulta{demo ? " · Datos de prueba" : ""}</p>
       <div className={styles.tabla}>
         <table>
           <thead><tr><th scope="col">Empleado</th><th scope="col">Usuario</th><th scope="col">Rol</th><th scope="col">Estado</th><th scope="col">Ingreso</th></tr></thead>

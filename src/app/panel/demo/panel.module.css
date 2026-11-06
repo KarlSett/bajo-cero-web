@@ -4,6 +4,8 @@
   min-height: 100vh;
   background: #eef5fb;
 }
+.salir { display:block; padding:.75rem; margin-top:1rem; background:#1a4964; border:1px solid #ffffff26; border-radius:.6rem; color:#e4f5ff; font:inherit; cursor:pointer; }
+.errorDatos { background:var(--error); color:var(--error-texto); padding:1rem; border-radius:.7rem; }
 .sidebar { padding: 1.5rem; background: #10283b; color: #e4f5ff; }
 .sidebar header { margin-bottom: 2rem; }
 .sidebar strong { display: block; font-size: 1.4rem; }

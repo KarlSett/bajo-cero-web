@@ -6,3 +6,7 @@ next-env.d.ts
 .env*
 !.env.example
 npm-debug.log*
+.vercel/
+.render/
+# Este repositorio se instala y despliega con npm y package-lock.json.
+/pnpm-lock.yaml

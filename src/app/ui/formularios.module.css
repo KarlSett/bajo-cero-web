@@ -6,6 +6,10 @@
   color: #142a41;
 }
 
+.accesos { display:flex; gap:.5rem; padding:.35rem; margin:1.25rem 0; background:var(--suave); border-radius:.8rem; }
+.accesos a { flex:1; padding:.7rem .5rem; text-align:center; text-decoration:none; font-size:.85rem; font-weight:650; border-radius:.6rem; color:var(--secundario); }
+.accesos a[aria-current] { color:var(--enlace); background:var(--superficie); box-shadow:0 2px 8px #07142112; }
+
 .marca {
   padding: clamp(2rem, 6vw, 6rem);
   background: linear-gradient(145deg, #0d2438, #145675);
@@ -238,4 +242,26 @@
 
 :global([data-tema="oscuro"]) .loginVisual {
   --foto-login: url("/agua-bajocero-logo.webp");
+}
+
+.pantalla { background:var(--fondo); }
+.pantalla .marca { background:#edf5f8 url('/catalogo-oficial/equipo-20l.webp') center bottom 1.5rem / auto 53% no-repeat; color:#124d77; min-height:39rem; border-radius:.75rem 0 0 .75rem; }
+.pantalla .marca h2 { color:#124d77; font-size:2.2rem; letter-spacing:-1px; margin:1.5rem 0 .75rem; }
+.pantalla .marca .etiqueta { color:#5d8da4; font-size:.6rem; letter-spacing:1px; }
+.pantalla .marca p:last-child { color:#6d8fa2; font-size:.8rem; line-height:1.8; max-width:25ch; }
+.pantalla .sello { width:auto; height:auto; background:#fff; padding:.4rem .7rem; border-radius:.3rem; box-shadow:none; }
+.pantalla .sello img { display:block; width:145px; height:60px; object-fit:contain; }
+.pantalla .sello { width:145px; height:auto; background:transparent; padding:0; }
+.pantalla { font-family:var(--fuente-tienda),system-ui,sans-serif; }
+.pantalla .marca h2,.pantalla .tarjeta h1 { font-family:var(--fuente-titulos),Georgia,serif; font-weight:500; letter-spacing:-1px; }
+.pantalla .tarjeta { border-radius:0 .75rem .75rem 0; box-shadow:none; border-top:1px solid var(--borde); }
+.campos button { border-radius:.35rem; background:#07518a; box-shadow:none; }
+@media(max-width:700px) {
+  .pantalla .marca { min-height:16rem; border-radius:.65rem .65rem 0 0; background-size:auto 85%; background-position:right .75rem bottom; padding:1.5rem; }
+  .pantalla .marca h2 { font-size:1.7rem; max-width:10ch; margin:1rem 0 .5rem; }
+  .pantalla .marca p:last-child { max-width:24ch; font-size:.7rem; }
+  .pantalla .marca .etiqueta { max-width:23ch; line-height:1.7; }
+  .pantalla .sello img { width:105px; height:44px; }
+  .pantalla .sello { width:115px; }
+  .pantalla .tarjeta { border-radius:0 0 .65rem .65rem; }
 }
