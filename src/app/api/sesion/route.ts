@@ -3,7 +3,11 @@ import { cerrarSesion, consultarApi, leerSesion } from "@/lib/sesion";
 export async function GET() {
   const sesion = await leerSesion();
   if (sesion) {
-    try { await consultarApi("/api/auth/contexto", sesion); }
+    try {
+      const contexto = await consultarApi("/api/auth/contexto", sesion);
+      sesion.permisos = Array.isArray(contexto.permisos) ? contexto.permisos.map((p: string | { codigo: string }) => typeof p === "string" ? p : p.codigo) : [];
+      sesion.roles = Array.isArray(contexto.roles) ? contexto.roles.map((r: string | { nombre: string }) => typeof r === "string" ? r : r.nombre) : [];
+    }
     catch (e) {
       if (e && typeof e === "object" && "estado" in e && (e.estado === 401 || e.estado === 403)) {
         await cerrarSesion();

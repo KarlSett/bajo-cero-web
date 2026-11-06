@@ -96,6 +96,8 @@ El alta real usa GET /api/roles para el selector y POST /api/empleados con nombr
 
 ## Verificación y presentación del Sprint 3
 
+El panel conserva su estructura al cambiar de sección: la URL se actualiza con History API y Next sincroniza los parámetros, sin volver a renderizar la página completa en el servidor. El contexto de permisos se actualiza en segundo plano y cada operación sigue validándose en el proxy. Las lecturas de contexto y datos se preparan en paralelo y no se entregan si falta permiso. Una caché en memoria, exclusiva de la instancia abierta del panel, reutiliza GET durante 15 segundos y agrupa solicitudes simultáneas. Las escrituras la invalidan; Actualizar/Reintentar fuerza una lectura nueva. No se guarda ese caché en localStorage ni se comparte entre cuentas.
+
 Las pantallas de acceso/registro comprueban la disponibilidad del servicio con un GET mientras se completa el formulario. El envío distingue la conexión previa de la espera de confirmación y muestra los errores de campos de Render. Un timeout de registro no se reintenta automáticamente: la cuenta podría haberse creado y se ofrece comprobar el acceso antes de repetir la operación. Esta preparación puede reducir la espera percibida de un servicio que arranca al recibir tráfico, pero no elimina demoras internas del backend.
 
 Consultar [docs/PRESENTACION-SPRINT-3.md](docs/PRESENTACION-SPRINT-3.md) para el recorrido, alcance y pendientes de comprobación real. Ejecutar `npm.cmd run test:sprints` para las pruebas controladas de sesión, autorización y adaptador de demostración; `npm.cmd run lint` y `npm.cmd run build` para validación estática y compilación. No se han modificado estados del tablero de Jira.

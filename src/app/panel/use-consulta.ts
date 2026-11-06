@@ -9,8 +9,8 @@ export default function useConsulta<T>(ruta: string, inicial: T) {
   const [respuesta, setRespuesta] = useState<{ clave: string; datos: T; error: string }>({ clave: "", datos: inicial, error: "" });
   useEffect(() => {
     let activa = true;
-    apiPersonal<T>(ruta).then(datos => { if (activa) setRespuesta({ clave, datos, error: "" }); }).catch(e => { if (activa) setRespuesta(actual => ({ ...actual, clave, error: mensajeError(e) })); });
+    apiPersonal<T>(ruta, version > 0 ? { cache: "reload" } : undefined).then(datos => { if (activa) setRespuesta({ clave, datos, error: "" }); }).catch(e => { if (activa) setRespuesta(actual => ({ ...actual, clave, error: mensajeError(e) })); });
     return () => { activa = false; };
-  }, [ruta, clave, apiPersonal]);
+  }, [ruta, clave, apiPersonal, version]);
   return { datos: respuesta.datos, error: respuesta.clave === clave ? respuesta.error : "", cargando: respuesta.clave !== clave, recargar: () => setVersion(v => v + 1) };
 }
