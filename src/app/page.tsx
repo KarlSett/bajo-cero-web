@@ -1,9 +1,14 @@
+import Link from "next/link";
+import styles from "./portada.module.css";
+
 export default function Home() {
   return (
-    <main>
-      <p>Sprint 3 · Autenticación</p>
-      <h1>BajoCero</h1>
-      <p>Base de desarrollo para la web de clientes y el panel de empleados.</p>
-    </main>
+    <header className={styles.barra}>
+      <strong><span aria-hidden="true">B</span> BajoCero</strong>
+      <nav aria-label="Accesos">
+        <Link href="/login?tipo=empleado">Acceso empleados</Link>
+        <Link className={styles.primario} href="/login">Iniciar sesión <span aria-hidden="true">↗</span></Link>
+      </nav>
+    </header>
   );
 }

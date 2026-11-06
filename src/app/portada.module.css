@@ -1,0 +1,21 @@
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 5vw, 5rem);
+  background: #fff;
+  border-bottom: 1px solid #dce9f1;
+}
+.barra strong, .barra nav { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.barra strong span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 1rem; background: #0b5276; color: white; }
+.barra a { padding: .65rem .9rem; border-radius: 999px; color: #174661; text-decoration: none; font-weight: 650; }
+.barra a:hover { background: #eaf5fb; }
+.barra .primario { background: #0b5276; color: white; }
+.barra .primario:hover { background: #063b59; }
+
+
+.barra { background: var(--superficie); border-color: var(--borde); }
+.barra a { color: var(--enlace); }
+.barra a:hover { background: var(--suave); }

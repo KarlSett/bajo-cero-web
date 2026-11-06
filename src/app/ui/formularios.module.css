@@ -1,0 +1,241 @@
+.pantalla {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.65fr);
+  background: #eef6fb;
+  color: #142a41;
+}
+
+.marca {
+  padding: clamp(2rem, 6vw, 6rem);
+  background: linear-gradient(145deg, #0d2438, #145675);
+  color: #e5f6ff;
+}
+
+.marca h2 {
+  font-size: clamp(2rem, 4vw, 4rem);
+  line-height: 1.05;
+  margin: 2rem 0 1rem;
+}
+
+.sello {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
+  background: #0d749d;
+  color: white;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.etiqueta {
+  font-size: .8rem;
+  letter-spacing: .14em;
+}
+
+.contenido {
+  display: grid;
+  place-items: center;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: clamp(1rem, 4vw, 4rem);
+}
+
+.tarjeta {
+  box-sizing: border-box;
+  width: min(100%, 44rem);
+  padding: clamp(1.25rem, 4vw, 3rem);
+  background: white;
+  border: 1px solid #d4e3ed;
+  border-radius: 1.5rem;
+  box-shadow: 0 20px 50px #17436513;
+}
+
+.tarjeta h1 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.5rem); }
+.tarjeta p { line-height: 1.55; }
+.campos, .selector { border: 0; padding: 0; margin: 1.5rem 0 0; min-width: 0; }
+.selector { margin: 0 0 1.25rem; }
+.selector legend { margin-bottom: .5rem; font-weight: 650; }
+.selector label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0 .5rem .5rem 0;
+  padding: .6rem .8rem;
+  border-radius: .6rem;
+  background: #eaf4fa;
+}
+
+.columna, .grilla { display: grid; gap: 1rem; }
+.grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grilla label, .columna label { display: block; font-weight: 650; }
+.grilla small, .columna small { font-weight: 400; color: #475d70; }
+.grilla input, .columna input, .grilla select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.8rem;
+  padding: .65rem;
+  margin: .35rem 0;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: #fcfeff;
+  border: 1px solid #9fb7ca;
+  border-radius: .6rem;
+}
+
+.campos button {
+  margin-top: 1.3rem;
+  width: 100%;
+  padding: .85rem;
+  border: 0;
+  border-radius: .7rem;
+  background: #07648b;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.campos button:disabled { opacity: .65; cursor: wait; }
+.pie a { color: #075e82; font-weight: 700; }
+.exito, .error { padding: .75rem; border-radius: .65rem; }
+.exito { background: #e4f7ee; color: #165b3e; }
+.error { background: #fff0ef; color: #8d2623; }
+
+@media (max-width: 700px) {
+  .pantalla, .grilla { grid-template-columns: 1fr; }
+  .marca h2 { margin: 1rem 0 .5rem; }
+}
+
+.pantalla {
+  background: radial-gradient(ellipse at 95% 10%, #d9effa, transparent 45%), #f4f9fc;
+}
+
+.marca {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 12% 15%, #166486 0, transparent 60%),
+    radial-gradient(ellipse at 92% 90%, #194967 0, transparent 48%),
+    #10283b;
+}
+
+.marca p { max-width: 28rem; line-height: 1.65; }
+.marca h2 { letter-spacing: -.055em; }
+.sello { text-decoration: none; background: #16739a; border: 1px solid #72bdd9; box-shadow: 0 8px 28px #051a31; }
+.tarjeta { border-radius: 2rem; box-shadow: 0 24px 65px #143c5820; }
+.tarjeta h1 { letter-spacing: -.045em; }
+.tarjeta > p { color: #435d71; }
+
+.selector label {
+  margin-right: .55rem;
+  padding: .65rem 1rem;
+  border: 1px solid #d1e3ee;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.selector label:has(input:checked) {
+  background: #d9f0fa;
+  border-color: #4388a8;
+  color: #123d57;
+  font-weight: 700;
+}
+
+.selector input { accent-color: #07648b; }
+.columna select,
+.grilla input, .columna input, .grilla select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3rem;
+  margin: .4rem 0;
+  padding: .7rem .8rem;
+  border: 1px solid #aec6d6;
+  border-radius: .85rem;
+  background: #f8fcfe;
+  color: inherit;
+  font: inherit;
+}
+
+.pantalla :focus-visible { outline: 3px solid #258ab5; outline-offset: 3px; }
+.campos button { border-radius: 999px; background: linear-gradient(115deg, #145677, #08698e); box-shadow: 0 8px 16px #12638422; }
+.campos button:hover:not(:disabled) { background: #084c6b; }
+
+@media (max-width: 700px) {
+  .marca { padding: 1.5rem; }
+  .marca h2 { font-size: 2rem; }
+  .tarjeta { border-radius: 1.25rem; }
+}
+
+.pantalla {
+  display: grid;
+  align-content: center;
+  grid-template-columns: minmax(12rem, 24rem) minmax(0, 38rem);
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(1rem, 5vw, 4rem) clamp(1rem, 5vw, 4rem) 5rem;
+  background: radial-gradient(ellipse at 90% 5%, var(--resalte), transparent 50%), var(--fondo);
+  color: var(--texto);
+}
+.marca { border-radius: 1.75rem 0 0 1.75rem; padding: clamp(1.5rem, 4vw, 3.5rem); }
+.marca h2 { font-size: clamp(1.9rem, 4vw, 3.4rem); }
+.contenido { display: block; min-width: 0; padding: 0; }
+.tarjeta {
+  width: 100%;
+  height: 100%;
+  border-radius: 0 1.75rem 1.75rem 0;
+  background: var(--superficie);
+  border-color: var(--borde);
+}
+.tarjeta > p, .grilla small, .columna small { color: var(--secundario); }
+.selector label { background: var(--suave); border-color: var(--borde); }
+.selector label:has(input:checked) { background: var(--resalte); border-color: #5396b7; color: var(--texto); }
+.grilla input, .columna input, .grilla select, .columna select { background: var(--campo); border-color: var(--borde); color: var(--texto); }
+.pie a { color: var(--enlace); }
+.exito { background: var(--exito); color: var(--exito-texto); }
+.error { background: var(--error); color: var(--error-texto); }
+@media (max-width: 700px) {
+  .pantalla { grid-template-columns: minmax(0, 38rem); }
+  .marca { border-radius: 1.25rem 1.25rem 0 0; }
+  .tarjeta { border-radius: 0 0 1.25rem 1.25rem; }
+}
+
+.loginVisual {
+  grid-template-columns: minmax(13rem, 20rem) minmax(0, 32rem);
+  gap: .5rem;
+  align-items: stretch;
+}
+.loginVisual .marca {
+  min-height: 30rem;
+  justify-content: flex-start;
+  border-radius: 1.65rem .55rem .55rem 1.65rem;
+  background: linear-gradient(180deg, #051f35e6 0%, #051f35a6 34%, #062b4500 72%), #092d49 var(--foto-login, url("/agua-bajocero-atardecer.webp")) center / cover no-repeat;
+  padding: 2rem;
+}
+.loginVisual .etiqueta { font-size: .68rem; }
+.loginVisual .marca h2 { margin: .8rem 0 .4rem; font-size: clamp(1.7rem, 3.1vw, 2.75rem); }
+.loginVisual .marca p:last-child { margin: 0; max-width: 18ch; }
+.loginVisual .tarjeta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: .55rem 1.65rem 1.65rem .55rem;
+  border-top: 3px solid #29a7d5;
+}
+.regresar { align-self: flex-start; margin-bottom: 1.5rem; font-size: .85rem; font-weight: 650; text-underline-offset: .25rem; }
+@media (max-width: 700px) {
+  .loginVisual { grid-template-columns: minmax(0, 32rem); gap: .45rem; }
+  .loginVisual .marca { min-height: 14rem; border-radius: 1.25rem 1.25rem .55rem .55rem; background-position: center 67%; padding: 1.25rem; }
+  .loginVisual .tarjeta { border-radius: .55rem .55rem 1.25rem 1.25rem; }
+}
+
+:global([data-tema="oscuro"]) .loginVisual {
+  --foto-login: url("/agua-bajocero-logo.webp");
+}
