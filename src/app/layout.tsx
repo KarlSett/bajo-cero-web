@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Script from "next/script";
 import "./globals.css";
 import Tema from "./ui/tema";
 
@@ -12,7 +13,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: 'try{const t=localStorage.getItem("bajocero-tema");document.documentElement.dataset.tema=t==="oscuro"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches)?"oscuro":"claro"}catch{}' }} />
+        <Script id="bajocero-tema-inicial" src="/tema-inicial.js" strategy="beforeInteractive" />
         {children}
         <Tema />
       </body>
