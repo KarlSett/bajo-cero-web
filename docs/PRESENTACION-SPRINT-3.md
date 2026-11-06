@@ -41,7 +41,7 @@ Los perfiles de prueba son un selector de demostración. No representan la autor
 
 ## Pruebas y límites
 
-- `npm.cmd run test:sprints`: 21 comprobaciones con respuestas controladas: sesión cifrada HttpOnly, lectura entre instancias, alteración/rechazo/vencimiento de cookies, clave privada obligatoria, cierre de sesión, separación cliente/personal, origen externo, rutas limitadas, permisos revocados, identidad del actor, parámetros de paginación, errores de validación, contrato de permisos y operaciones de demostración.
+- `npm.cmd run test:sprints`: 25 comprobaciones con respuestas controladas: sesión cifrada HttpOnly, lectura entre instancias, alteración/rechazo/vencimiento de cookies, clave privada obligatoria, cierre de sesión, separación cliente/personal, origen externo, rutas limitadas, permisos revocados, identidad del actor, parámetros de paginación, errores de validación, contrato de permisos, registro sin confirmación y operaciones de demostración.
 - `npm.cmd run lint`: control de TypeScript/React y estilo estático.
 - `npm.cmd run build`: compilación de producción.
 - Las rutas públicas y la demostración se comprueban por HTTP; las rutas privadas rechazan consultas sin sesión. Render respondió a salud y confirmó que tiene administrador configurado.

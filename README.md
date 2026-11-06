@@ -96,4 +96,6 @@ El alta real usa GET /api/roles para el selector y POST /api/empleados con nombr
 
 ## Verificación y presentación del Sprint 3
 
+Las pantallas de acceso/registro comprueban la disponibilidad del servicio con un GET mientras se completa el formulario. El envío distingue la conexión previa de la espera de confirmación y muestra los errores de campos de Render. Un timeout de registro no se reintenta automáticamente: la cuenta podría haberse creado y se ofrece comprobar el acceso antes de repetir la operación. Esta preparación puede reducir la espera percibida de un servicio que arranca al recibir tráfico, pero no elimina demoras internas del backend.
+
 Consultar [docs/PRESENTACION-SPRINT-3.md](docs/PRESENTACION-SPRINT-3.md) para el recorrido, alcance y pendientes de comprobación real. Ejecutar `npm.cmd run test:sprints` para las pruebas controladas de sesión, autorización y adaptador de demostración; `npm.cmd run lint` y `npm.cmd run build` para validación estática y compilación. No se han modificado estados del tablero de Jira.

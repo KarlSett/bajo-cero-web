@@ -4,7 +4,8 @@ import Link from "next/link";
 import Marca from "../tienda/marca";
 import { textoTienda, titulosTienda } from "../tienda/fuentes";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { verificarConexionCuentas } from "./conexion-cuentas";
 import styles from "./formularios.module.css";
 
 type Modo = "login" | "registro" | "empleado";
@@ -17,8 +18,18 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
   const [tipo, setTipo] = useState(login ? tipoLogin : "particular");
   const [estado, setEstado] = useState<"listo" | "enviando" | "exito" | "error">("listo");
   const [mensaje, setMensaje] = useState("");
+  const [fase, setFase] = useState<"conexion" | "solicitud">("conexion");
+  const [demora, setDemora] = useState(false);
+  const [erroresCampos, setErroresCampos] = useState<Record<string, string[]>>({});
   const empresa = tipo === "empresa";
   const titulo = accesoPersonal ? "Acceso del personal" : login ? "Iniciar sesión" : empleado ? "Registrar empleado" : "Crea tu cuenta";
+
+  useEffect(() => { if (!empleado) void verificarConexionCuentas().catch(() => {}); }, [empleado]);
+  useEffect(() => {
+    if (estado !== "enviando") return;
+    const temporizador = setTimeout(() => setDemora(true), 8000);
+    return () => clearTimeout(temporizador);
+  }, [estado]);
 
   async function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,14 +57,19 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
 
     setEstado("enviando");
     setMensaje("");
+    setErroresCampos({}); setDemora(false); setFase("conexion");
     try {
+      await verificarConexionCuentas();
+      setFase("solicitud");
       const respuesta = await fetch("/api/cuentas/" + modo, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(cuerpo),
+        signal: AbortSignal.timeout(65000),
       });
       const resultado = await respuesta.json().catch(() => ({}));
       if (!respuesta.ok) {
+        setErroresCampos(resultado.errors || {});
         const detalle = respuesta.status === 409
           ? "Ya existe una cuenta con alguno de esos datos."
           : [401, 403].includes(respuesta.status)
@@ -76,7 +92,10 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
         : "Cuenta registrada. Ya puedes ir a iniciar sesión. El acceso depende del estado de tu cuenta.");
       setEstado("exito");
     } catch (error) {
-      setMensaje(error instanceof Error ? error.message : "No se pudo completar la solicitud.");
+      setMensaje(error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)
+        ? "La web no recibió la confirmación a tiempo. Si estabas creando una cuenta, prueba iniciar sesión antes de registrarla otra vez."
+        : error instanceof TypeError ? "No se pudo contactar con esta web. Revisa tu conexión y vuelve a abrir la página. Si enviaste el registro, prueba iniciar sesión antes de repetirlo."
+        : error instanceof Error ? error.message : "No se pudo completar la solicitud.");
       setEstado("error");
     }
   }
@@ -91,6 +110,8 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
             : "Elige si te registras como particular o empresa."}</p>
           {estado === "exito" && <p className={styles.exito} role="status">{mensaje}</p>}
           {estado === "error" && <p className={styles.error} role="alert">{mensaje}</p>}
+          {Object.keys(erroresCampos).length > 0 && <ul className={styles.error} aria-label="Campos que necesitan revisión">{Object.entries(erroresCampos).flatMap(([campo, errores]) => (Array.isArray(errores) ? errores : [String(errores)]).map((error, i) => <li key={`${campo}-${i}`}>{campo}: {error}</li>))}</ul>}
+          {estado === "enviando" && <p role="status" aria-live="polite">{fase === "conexion" ? demora ? "El servidor está tardando en responder. Todavía no hemos enviado tus datos." : "Comprobando conexión con el servicio de cuentas…" : demora ? "Solicitud enviada. Estamos esperando la confirmación; no vuelvas a enviarla." : login ? "Validando tu acceso…" : "Registrando tu cuenta…"}</p>}
           {!(modo === "registro" && estado === "exito") && (
             <form onSubmit={enviar}>
               <fieldset disabled={estado === "enviando"} className={styles.campos}>
