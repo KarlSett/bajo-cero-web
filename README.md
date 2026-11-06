@@ -1,6 +1,6 @@
 # BajoCero Frontend
 
-Despliegue: ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) y el Blueprint [render.yaml](render.yaml). La publicación necesita acceso autorizado al repositorio y a Render.
+Despliegue solicitado: Vercel para el frontend y Render para la API existente. Ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) y [vercel.json](vercel.json). [render.yaml](render.yaml) queda como alternativa. La publicación necesita acceso autorizado al repositorio y a Vercel.
 
 ## Tienda y panel integrados
 
@@ -37,7 +37,7 @@ Para arrancar una instalación existente: `npm.cmd run dev` y abrir http://local
 
 La API configurada es `NEXT_PUBLIC_API_URL`. El login sigue el contrato de la UI de referencia del backend: devuelve `tipo`, `usuario`, `nombre`, `empleado.empleadoId` o `cliente.clienteId`, `roles` y `permisos`. Las consultas posteriores envían `X-Empleado-Id` o `X-Cliente-Id` desde el servidor. No se confía en un rol elegido en la interfaz.
 
-La aplicación guarda una clave aleatoria en una cookie HttpOnly y conserva el contexto de sesión en memoria durante ocho horas. Reiniciar el servidor cierra las sesiones. Antes de desplegar varias instancias, sustituir el almacenamiento en memoria por uno compartido y usar el mecanismo de autenticación definitivo del backend. El backend debe seguir validando los permisos de cada operación.
+La aplicación guarda la identidad mínima en una cookie HttpOnly cifrada y autenticada con AES-256-GCM durante un máximo de ocho horas. Requiere `SESSION_SECRET` privada, aleatoria y estable entre instancias. La sesión puede leerse desde distintas funciones de Vercel sin un Map en memoria. Los permisos no se guardan en la cookie: se consultan en Render antes de cada operación del personal y al abrir el panel. Cerrar sesión elimina la cookie del navegador; la revocación global de sesiones copiadas antes del cierre requiere soporte del backend o almacenamiento compartido. Rotar SESSION_SECRET invalida todas las cookies de este frontend.
 
 El catálogo público utiliza 24 presentaciones y precios transcritos del PDF oficial de Bajo Cero suministrado por el usuario. Las fotografías y el logo se extrajeron del documento, conservando su aspecto; están en `public/catalogo-oficial`, junto a una copia del PDF. `src/app/tienda/datos.ts` conserva la página fuente de cada producto. Las recargas y los envases nuevos se distinguen en el precio y la descripción. El precio de cada pulpa es Bs 8, excepto maracuyá, Bs 9, según el documento.
 
@@ -51,13 +51,15 @@ El reparto de tickets siguiente se conserva como referencia. Para el comportamie
 
 ## Ejecutar en Windows
 
-Requiere Node.js 20.9 o superior. Desde esta carpeta, en PowerShell:
+Requiere Node.js 24. Desde esta carpeta, en PowerShell:
 
 ```powershell
 npm.cmd install
 Copy-Item .env.example .env.local
 npm.cmd run dev
 ```
+
+Antes del primer login, generar una clave privada y colocarla como `SESSION_SECRET` en `.env.local` (nunca subirla al repositorio). El comando de generación está en `.env.example`.
 
 Abre http://localhost:3000. Guarda el package-lock.json que genere la primera instalación en el commit inicial. Tras clonar con el lockfile disponible, usa npm.cmd ci.
 

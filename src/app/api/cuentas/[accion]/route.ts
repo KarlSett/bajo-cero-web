@@ -1,5 +1,7 @@
 import { guardarSesion, type Sesion } from "@/lib/sesion";
 
+export const maxDuration = 60;
+
 const rutas = {
   login: "/api/auth/login",
   registro: "/api/clientes/autorregistro",
@@ -30,7 +32,7 @@ export async function POST(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(cuerpo),
       cache: "no-store",
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(55000),
     });
     const datos = await respuesta.json().catch(() => ({}));
     if (!respuesta.ok) return Response.json({ mensaje: datos.detail || datos.mensaje || "No se pudo completar la solicitud.", errors: datos.errors }, { status: respuesta.status });

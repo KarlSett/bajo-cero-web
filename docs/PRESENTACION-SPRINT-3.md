@@ -41,14 +41,14 @@ Los perfiles de prueba son un selector de demostración. No representan la autor
 
 ## Pruebas y límites
 
-- `npm.cmd run test:sprints`: 16 comprobaciones con respuestas controladas: sesión HttpOnly, cierre de sesión, separación cliente/personal, origen externo, rutas limitadas, permisos revocados, identidad del actor, parámetros de paginación, errores de validación, contrato de permisos y operaciones de demostración.
+- `npm.cmd run test:sprints`: 21 comprobaciones con respuestas controladas: sesión cifrada HttpOnly, lectura entre instancias, alteración/rechazo/vencimiento de cookies, clave privada obligatoria, cierre de sesión, separación cliente/personal, origen externo, rutas limitadas, permisos revocados, identidad del actor, parámetros de paginación, errores de validación, contrato de permisos y operaciones de demostración.
 - `npm.cmd run lint`: control de TypeScript/React y estilo estático.
 - `npm.cmd run build`: compilación de producción.
 - Las rutas públicas y la demostración se comprueban por HTTP; las rutas privadas rechazan consultas sin sesión. Render respondió a salud y confirmó que tiene administrador configurado.
 - La compilación de producción quedó iniciada en el puerto 3001. Se verificaron 7 rutas públicas/de demostración (200), 4 rutas privadas con redirección al login (307), 3 endpoints de personal sin sesión (401) y una consulta de sesión anónima vacía. Estos controles no sustituyen el recorrido visual o las operaciones autenticadas.
 - **Pendiente para dar por comprobada la integración real:** usar una cuenta administradora válida. No se dispone de su sesión ni se han creado empleados o modificado roles reales en Render.
 - La herramienta de revisión visual del navegador no pudo acceder con seguridad a la pestaña. No hay validación visual automática ni medición de FPS; el diseño adaptable está implementado en CSS y debe recorrerse en el navegador antes de exponer.
-- Las sesiones duran hasta ocho horas y sobreviven recargas/navegación, pero viven en la memoria del servidor Next: reiniciarlo obliga a iniciar sesión otra vez. Para varias instancias se necesita persistencia compartida y el mecanismo definitivo de autenticación del backend.
+- Las sesiones duran hasta ocho horas y se conservan en una cookie cifrada. Configurar la misma `SESSION_SECRET` privada en las funciones del entorno de Vercel permite leerlas entre instancias y después de reiniciar. Rotar la clave invalida las sesiones. Cerrar sesión elimina la cookie de ese navegador; revocar globalmente cookies previamente copiadas requiere soporte del backend o un almacén compartido.
 - La API de referencia autentica las operaciones con `X-Empleado-Id` / `X-Cliente-Id`, sin token entregado por login. Este frontend conserva ese contrato; endurecer la autenticación del servicio corresponde al equipo backend.
 - El catálogo público usa el PDF oficial, no stock en tiempo real. Pedidos nuevos, pagos, inventario, producción, reparto, reportes y métricas comerciales no están incluidos en estos tres tickets. Checkout no inventa pedidos ni cobros.
 - El estado de los tickets en Jira no fue modificado. El cierre debe apoyarse en los criterios y las pruebas anteriores.

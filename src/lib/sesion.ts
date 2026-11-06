@@ -1,5 +1,5 @@
-import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { cifrarSesion, descifrarSesion } from "./cookie-sesion";
 
 export type Sesion = {
   tipo: "cliente" | "empleado";
@@ -13,33 +13,22 @@ export type Sesion = {
 
 const nombreCookie = "bajocero-sesion";
 const duracion = 8 * 60 * 60;
-const globalSesiones = globalThis as typeof globalThis & { bajoCeroSesiones?: Map<string, { sesion: Sesion; vence: number }> };
-const sesiones = globalSesiones.bajoCeroSesiones ??= new Map();
 
 export async function guardarSesion(sesion: Sesion) {
   const jar = await cookies();
-  const anterior = jar.get(nombreCookie)?.value;
-  if (anterior) sesiones.delete(anterior);
-  for (const [clave, valor] of sesiones) if (valor.vence < Date.now()) sesiones.delete(clave);
-  const clave = randomBytes(32).toString("hex");
-  sesiones.set(clave, { sesion, vence: Date.now() + duracion * 1000 });
-  jar.set(nombreCookie, clave, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: duracion });
+  const valor = cifrarSesion(sesion, Date.now() + duracion * 1000);
+  jar.set(nombreCookie, valor, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: duracion });
 }
 
 export async function leerSesion(): Promise<Sesion | null> {
-  const clave = (await cookies()).get(nombreCookie)?.value;
-  const entrada = clave ? sesiones.get(clave) : undefined;
-  if (!entrada || entrada.vence < Date.now()) {
-    if (clave) sesiones.delete(clave);
-    return null;
-  }
-  return entrada.sesion;
+  const valor = (await cookies()).get(nombreCookie)?.value;
+  if (!valor) return null;
+  const identidad = descifrarSesion(valor);
+  return identidad ? { ...identidad, roles: [], permisos: [] } : null;
 }
 
 export async function cerrarSesion() {
   const jar = await cookies();
-  const clave = jar.get(nombreCookie)?.value;
-  if (clave) sesiones.delete(clave);
   jar.delete(nombreCookie);
 }
 

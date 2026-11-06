@@ -1,5 +1,7 @@
 import { cerrarSesion, consultarApi, leerSesion } from "@/lib/sesion";
 
+export const maxDuration = 60;
+
 // Solo se exponen las operaciones del contrato de personal de Render.
 function permisoOperacion(metodo: string, ruta: string): string | null {
   if (metodo === "GET") {

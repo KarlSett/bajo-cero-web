@@ -10,14 +10,16 @@ const ts = require(path.join(root, 'node_modules/typescript'));
 const jar = new Map(); const llamadas = []; const persistencia = new Map();
 let contexto = { permisos: ['empleados.leer', 'empleados.crear', 'empleados.desactivar', 'roles.leer', 'roles.crear', 'roles.actualizar', 'roles.asignar'] };
 let respuesta = { status: 200, data: { items: [], paginacion: { pagina: 1, total: 0, totalPaginas: 0 } } };
-const sandbox = { console, URL, Request, Response, AbortSignal, Map, Date, structuredClone, process: { env: { NEXT_PUBLIC_API_URL: 'https://render-prueba.example', NODE_ENV: 'test' } }, sessionStorage: { getItem: k => persistencia.get(k), setItem: (k,v) => persistencia.set(k,v) }, fetch: async (url, opciones) => { llamadas.push({ url: String(url), opciones }); return String(url).endsWith('/api/auth/contexto') ? Response.json(contexto) : Response.json(respuesta.data, { status: respuesta.status }); } };
+const sandbox = { console, URL, Request, Response, AbortSignal, Map, Date, Buffer, structuredClone, process: { env: { NEXT_PUBLIC_API_URL: 'https://render-prueba.example', NODE_ENV: 'test', SESSION_SECRET: 'clave-publica-exclusiva-de-pruebas-no-usar-en-produccion' } }, sessionStorage: { getItem: k => persistencia.get(k), setItem: (k,v) => persistencia.set(k,v) }, fetch: async (url, opciones) => { llamadas.push({ url: String(url), opciones }); return String(url).endsWith('/api/auth/contexto') ? Response.json(contexto) : Response.json(respuesta.data, { status: respuesta.status }); } };
 function cargar(archivo, dependencias = {}) {
   const js = ts.transpileModule(fs.readFileSync(path.join(root, archivo), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const modulo = { exports: {} };
   vm.runInNewContext('(function(require,module,exports){' + js + '\n})', sandbox, { filename: archivo })(nombre => nombre in dependencias ? dependencias[nombre] : require(nombre), modulo, modulo.exports);
   return modulo.exports;
 }
-const sesion = cargar('src/lib/sesion.ts', { 'next/headers': { cookies: async () => ({ get: k => jar.get(k), set: (k,v,opciones) => jar.set(k,{ value:v, opciones }), delete: k => jar.delete(k) }) } });
+const cookieSesion = cargar('src/lib/cookie-sesion.ts');
+const dependenciasSesion = { './cookie-sesion': cookieSesion, 'next/headers': { cookies: async () => ({ get: k => jar.get(k), set: (k,v,opciones) => jar.set(k,{ value:v, opciones }), delete: k => jar.delete(k) }) } };
+const sesion = cargar('src/lib/sesion.ts', dependenciasSesion);
 const login = cargar('src/app/api/cuentas/[accion]/route.ts', { '@/lib/sesion': sesion });
 const personal = cargar('src/app/api/personal/[...ruta]/route.ts', { '@/lib/sesion': sesion });
 const lib = cargar('src/lib/personal.ts');
@@ -30,7 +32,12 @@ function ok(texto) { comprobaciones++; console.log('OK: ' + texto); }
 (async () => {
   assert.equal((await ejecutar('roles')).status,401); assert.equal(llamadas.length,0); ok('Sin sesion no se consulta ni modifica Render.');
   await sesion.guardarSesion({ ...usuario, tipo:'cliente' }); assert.equal((await ejecutar('roles')).status,401); ok('Una cuenta cliente no puede usar el panel del personal.');
-  await sesion.guardarSesion(usuario); assert.equal(jar.get('bajocero-sesion').opciones.httpOnly,true); assert.equal(jar.get('bajocero-sesion').value.length,64); ok('Sesion del navegador opaca y HttpOnly.');
+  await sesion.guardarSesion(usuario); assert.equal(jar.get('bajocero-sesion').opciones.httpOnly,true); assert.ok(jar.get('bajocero-sesion').value.startsWith('v1.')); assert.equal(jar.get('bajocero-sesion').value.includes(usuario.usuario),false); ok('Sesion del navegador cifrada y HttpOnly.');
+  const otraFuncion = cargar('src/lib/sesion.ts', dependenciasSesion); assert.equal((await otraFuncion.leerSesion()).id,usuario.id); assert.equal((await otraFuncion.leerSesion()).permisos.length,0); ok('Otra instancia lee la misma sesion sin un Map compartido ni permisos congelados.');
+  const cookieOriginal = jar.get('bajocero-sesion').value; const partes = cookieOriginal.split('.'); const contenidoAlterado = Buffer.from(partes[3],'base64url'); contenidoAlterado[0] ^= 1; partes[3] = contenidoAlterado.toString('base64url'); assert.equal(cookieSesion.descifrarSesion(partes.join('.')),null); ok('Una cookie alterada no permite suplantar la identidad.');
+  assert.equal(cookieSesion.descifrarSesion(cookieOriginal,Date.now()+9*60*60*1000),null); ok('La sesion vence aunque la cookie permanezca en el navegador.');
+  const secretoPrueba = sandbox.process.env.SESSION_SECRET; sandbox.process.env.SESSION_SECRET = 'otra-clave-publica-de-pruebas-diferente-no-usar-en-produccion'; assert.equal(cookieSesion.descifrarSesion(cookieOriginal),null); sandbox.process.env.SESSION_SECRET = secretoPrueba; ok('Una clave distinta no puede descifrar la sesion.');
+  assert.equal(cookieSesion.descifrarSesion('cookie-invalida'),null); sandbox.process.env.SESSION_SECRET = ''; assert.throws(()=>cookieSesion.cifrarSesion(usuario,Date.now()+1000)); sandbox.process.env.SESSION_SECRET = secretoPrueba; ok('No se generan sesiones sin configurar una clave privada.');
   let n = llamadas.length; assert.equal((await ejecutar('roles','POST',{ nombre:'prueba' },'https://externo.example')).status,403); assert.equal(llamadas.length,n); ok('Cambios desde otro origen bloqueados.');
   assert.equal((await ejecutar('setup/inicializar','POST',{})).status,404); assert.equal(llamadas.length,n); ok('Proxy limitado a rutas autorizadas, sin acceso a setup.');
   const anteriores = contexto; contexto = { permisos: ['empleados.leer'] };

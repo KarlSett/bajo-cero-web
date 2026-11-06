@@ -1,7 +1,18 @@
-import { cerrarSesion, leerSesion } from "@/lib/sesion";
+import { cerrarSesion, consultarApi, leerSesion } from "@/lib/sesion";
 
 export async function GET() {
-  return Response.json({ sesion: await leerSesion() }, { headers: { "Cache-Control": "no-store" } });
+  const sesion = await leerSesion();
+  if (sesion) {
+    try { await consultarApi("/api/auth/contexto", sesion); }
+    catch (e) {
+      if (e && typeof e === "object" && "estado" in e && (e.estado === 401 || e.estado === 403)) {
+        await cerrarSesion();
+        return Response.json({ sesion: null }, { headers: { "Cache-Control": "no-store" } });
+      }
+      return Response.json({ sesion: null, mensaje: "No se pudo verificar la sesión." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+  return Response.json({ sesion }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function DELETE(request: Request) {
