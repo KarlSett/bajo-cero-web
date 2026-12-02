@@ -14,9 +14,11 @@ import Directorio from "./directorio";
 import MarcoPanel, { gruposPermitidos, type Grupo } from "./gestion/marco-panel";
 import { AccesoApi } from "./acceso-api";
 import useConsulta from "./use-consulta";
+import { Indicadores, SeccionApi, gruposApi } from "./real/modulos";
 import s from "./centro.module.css";
 
 const grupos: Grupo[] = [
+  ...gruposApi,
   { nombre: "Clientes", modulos: [
     { id: "clientes", titulo: "Clientes", permiso: "clientes.leer", detalle: "Consulta los datos de los clientes." },
     { id: "historial", titulo: "Historial", permiso: "clientes.historial.leer", detalle: "Revisa las compras y los pedidos de cada cliente." },
@@ -81,6 +83,7 @@ function PanelNavegable({ sesionInicial, errorInicial }: Props) {
       )}
       {seccion?.id === "roles" && <RolesPermisos permisosUsuario={sesion.permisos} />}
       {(seccion?.id === "clientes" || seccion?.id === "historial") && <Directorio key={seccion.id} historial={seccion.id === "historial"} />}
+      {seccion && <SeccionApi key={seccion.id} id={seccion.id} permisos={sesion.permisos} />}
     </MarcoPanel>
   );
 }
@@ -93,6 +96,7 @@ function InicioReal({ sesion, grupos: visibles }: { sesion: Sesion; grupos: Grup
         <h2>Hola, {sesion.nombre.split(" ")[0]}.</h2>
         <p>Elige una sección para empezar. Solo ves lo que tu rol puede usar.</p>
       </section>
+      {sesion.permisos.includes("panel.leer") && <Indicadores />}
       <div className={s.cards}>
         {visibles.flatMap(g => g.modulos).map(m => (
           <Link className={s.card} href={enlace(m.id)} key={m.id}><span><Icono nombre={m.id} /><span>↗</span></span><h3>{m.titulo}</h3><p>{m.detalle}</p></Link>
@@ -105,11 +109,6 @@ function InicioReal({ sesion, grupos: visibles }: { sesion: Sesion; grupos: Grup
           <summary>Ver mis permisos ({sesion.permisos.length})</summary>
           <div className={s.actions}>{sesion.permisos.map(p => <span className={s.badge} key={p}>{p}</span>)}</div>
         </details>
-      </section>
-      <section className={s.surface}>
-        <h2>Conoce el panel completo</h2>
-        <p>Ventas, inventario, producción y reparto están listos para probar con datos ficticios. Se conectarán aquí cuando el backend esté terminado.</p>
-        <Link className={s.secondary} href="/panel/demo">Abrir la demostración</Link>
       </section>
     </>
   );

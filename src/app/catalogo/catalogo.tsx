@@ -1,37 +1,253 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCatalogo } from "../tienda/catalogo";
-import { categorias,moneda } from "../tienda/datos";
+import { categorias, moneda, type Producto } from "../tienda/datos";
 import { useTienda } from "../tienda/interacciones";
-import Foto from "../tienda/foto-producto";
 import Icono from "../tienda/icono";
-import styles from "../tienda/tienda.module.css";
+import s from "./catalogo.module.css";
 
-const fotosCategoria: Record<string,string> = { Todos:"equipo-20l", "Agua de mesa":"botellon-20l", "Agua saborizada":"saborizada", Hielo:"hielo-15", "Pulpas de fruta":"pulpa-frutilla", "Equipos y dispensadores":"equipo-agua" };
+/* ---------- Filtros ---------- */
 
-export default function CatalogoPublico({ categoriaInicial,productoInicial="" }: { categoriaInicial:string; productoInicial?:string }) {
-  const { productos,promociones,stock,demo } = useCatalogo();
-  const [soloDisponibles,setSoloDisponibles] = useState(false);
+const secciones = categorias.filter(c => c !== "Todos");
+const descripcion: Record<string, string> = {
+  "Agua de mesa": "Botellones, recargas y botellas para cada momento.",
+  "Agua saborizada": "Siete sabores en botellas de 600 ml.",
+  Hielo: "Cubitos en bolsas de 1,2 y 1,5 kg.",
+  "Pulpas de fruta": "Seis sabores congelados de 200 g.",
+  "Equipos y dispensadores": "Bases y dispensadores para tu botellón.",
+};
+const foto: Record<string, string> = {
+  Todos: "equipo-20l", "Agua de mesa": "botellon-20l", "Agua saborizada": "saborizada", Hielo: "hielo-15",
+  "Pulpas de fruta": "pulpa-frutilla", "Equipos y dispensadores": "equipo-agua",
+};
+const precios = [["", "Cualquier precio"], ["bajo", "Hasta Bs 10"], ["medio", "Bs 10 a Bs 30"], ["alto", "Más de Bs 30"]] as const;
+const formatos = [["", "Todas"], ["unidad", "Por unidad"], ["pack", "En pack"]] as const;
+const envases = [["", "Todos"], ["retornable", "Retornable"], ["desechable", "No retornable"]] as const;
+const ordenes = [["", "Recomendados"], ["menor", "Menor precio"], ["mayor", "Mayor precio"], ["nombre", "Nombre (A-Z)"]] as const;
+
+type Filtros = { categoria: string; precio: string; formato: string; envase: string; disponibles: boolean };
+const sinFiltros: Filtros = { categoria: "Todos", precio: "", formato: "", envase: "", disponibles: false };
+
+const limpiar = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const esPack = (p: Producto) => p.presentacion.startsWith("Pack");
+const esRetornable = (p: Producto) => p.id.includes("botellon") || p.etiqueta === "RETORNABLE";
+const enRango = (precio: number, rango: string) =>
+  rango === "bajo" ? precio <= 10 : rango === "medio" ? precio > 10 && precio <= 30 : rango === "alto" ? precio > 30 : true;
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/* ---------- Página ---------- */
+
+export default function CatalogoPublico({ categoriaInicial, productoInicial = "" }: { categoriaInicial: string; productoInicial?: string }) {
+  const { productos, promociones, stock, demo } = useCatalogo();
+  const { abrirProducto } = useTienda();
   const entrada = categoriaInicial === "Agua purificada" ? "Agua de mesa" : categoriaInicial;
-  const [categoria,setCategoria] = useState(categorias.includes(entrada) ? entrada : "Todos");
-  const [consulta,setConsulta] = useState(""); const [orden,setOrden] = useState("");
-  const [cantidades,setCantidades] = useState<Record<string,number>>({});
-  const { abrirProducto,agregar,ultimoAgregado } = useTienda();
+  const [filtros, setFiltros] = useState<Filtros>({ ...sinFiltros, categoria: categorias.includes(entrada) ? entrada : "Todos" });
+  const [consulta, setConsulta] = useState("");
+  const [orden, setOrden] = useState("");
+  const panel = useRef<HTMLDialogElement>(null);
   const solicitado = useRef(false);
-  useEffect(()=>{if(productoInicial && !solicitado.current){solicitado.current=true;abrirProducto(productoInicial);}},[productoInicial,abrirProducto]);
-  const filtrados = useMemo(()=>{
-    const limpiar=(t:string)=>t.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
-    const lista=productos.filter(p=>(categoria==="Todos"||p.categoria===categoria)&&limpiar(`${p.nombre} ${p.presentacion} ${p.descripcion}`).includes(limpiar(consulta.trim()))&&(!soloDisponibles||stock(p.id)!==0));
-    return orden ? lista.sort((a,b)=>orden==="menor"?a.precio-b.precio:b.precio-a.precio) : lista;
-  },[categoria,consulta,orden,productos,soloDisponibles,stock]);
-  const maximo = (id:string) => stock(id) ?? 999;
-  const enOferta = (id:string) => promociones.some(p=>p.productos.includes(id));
-  return <div className={styles.catalogoNuevo}>
-    <nav className={styles.categoriasFoto} aria-label="Categorías">{categorias.map(c=><button key={c} type="button" aria-pressed={c===categoria} onClick={()=>setCategoria(c)}><span className={styles.categoriaImagen}><Image src={`/catalogo-oficial/${fotosCategoria[c]}.webp`} alt="" fill sizes="120px" quality={90} /></span><strong>{c==="Todos"?"Todo el catálogo":c}</strong><small>{c==="Todos"?productos.length:productos.filter(p=>p.categoria===c).length} productos</small></button>)}</nav>
-    <section className={styles.catalogoContenido} aria-label="Listado de productos"><div className={styles.filtros}><label className={styles.buscador}><Icono nombre="buscar" /><input aria-label="Buscar productos" placeholder="Buscar agua, hielo, pulpas…" value={consulta} onChange={e=>setConsulta(e.target.value)} /></label><select aria-label="Ordenar productos" value={orden} onChange={e=>setOrden(e.target.value)}><option value="">Orden del catálogo</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option></select>{demo&&<label className={styles.filtroStock}><input type="checkbox" checked={soloDisponibles} onChange={e=>setSoloDisponibles(e.target.checked)} />Solo disponibles</label>}</div>{promociones.length>0&&<div className={styles.ofertas}>{promociones.map(p=><article key={p.id}><strong>{p.nombre}</strong><span>{p.descripcion}</span></article>)}</div>}<div className={styles.resultadosCatalogo} role="status"><span>{categoria==="Todos"?"Todos los productos":categoria}</span><span>{filtrados.length} presentaciones</span></div>
-      {filtrados.length ? <div className={`${styles.grillaProductos} ${styles.cambioCategoria}`} key={`${categoria}-${orden}`}>{filtrados.map((p,i)=><article className={styles.producto} id={`producto-${p.id}`} key={p.id} style={{animationDelay:`${Math.min(i,5)*22}ms`}}><button type="button" className={styles.productoFotoBoton} aria-haspopup="dialog" aria-label={`Ver detalles de ${p.nombre}`} onClick={()=>abrirProducto(p.id)}><Foto producto={p} />{(enOferta(p.id)||p.etiqueta)&&<span className={styles.productoEtiqueta} data-oferta={enOferta(p.id)||undefined}>{enOferta(p.id)?"PROMOCIÓN":p.etiqueta}</span>}<span className={styles.verDetalle}>Vista rápida ↗</span></button><div className={styles.productoDatos}><small>{p.presentacion}</small><h2><button type="button" className={styles.nombreProductoBoton} onClick={()=>abrirProducto(p.id)}>{p.nombre}</button></h2><p className={styles.precio}>{moneda(p.precio)}<small>{p.presentacion.startsWith("Pack")?"/ pack":"/ unidad"}</small></p>{demo&&<p className={styles.stock} data-agotado={stock(p.id)===0||undefined}>{stock(p.id)===0?"Sin stock por ahora":`${stock(p.id)} disponibles`}</p>}<div className={styles.productoAcciones}><div className={styles.cantidad}><button type="button" aria-label={`Restar ${p.nombre}`} disabled={(cantidades[p.id]||1)<=1} onClick={()=>setCantidades({...cantidades,[p.id]:Math.max(1,(cantidades[p.id]||1)-1)})}>−</button><span aria-label={`Cantidad de ${p.nombre}`}>{cantidades[p.id]||1}</span><button type="button" aria-label={`Sumar ${p.nombre}`} disabled={(cantidades[p.id]||1)>=maximo(p.id)} onClick={()=>setCantidades({...cantidades,[p.id]:Math.min(maximo(p.id),(cantidades[p.id]||1)+1)})}>+</button></div><button className={styles.agregar} type="button" disabled={stock(p.id)===0} data-agregado={ultimoAgregado===p.id||undefined} onClick={()=>agregar(p,cantidades[p.id]||1)}>{ultimoAgregado===p.id?"Agregado ✓":<>Agregar <Icono nombre="carrito" /></>}</button></div></div></article>)}</div> : <div className={styles.sinResultados}><Icono nombre="buscar" /><h2>No encontramos ese producto.</h2><p>Prueba con otro nombre o categoría.</p><button className={styles.botonSecundario} onClick={()=>{setConsulta("");setCategoria("Todos");setSoloDisponibles(false);}}>Ver todos los productos</button></div>}
-      <p className={styles.nota}>Fotografías y precios del catálogo oficial de Bajo Cero. La vigencia de los precios, los sabores, los colores y la disponibilidad se confirman antes del pedido. Las recargas no incluyen envase nuevo.</p>
-    </section>
-  </div>;
+
+  useEffect(() => {
+    if (productoInicial && !solicitado.current) { solicitado.current = true; abrirProducto(productoInicial); }
+  }, [productoInicial, abrirProducto]);
+
+  // La categoría queda en la dirección para poder compartirla.
+  function cambiar(cambio: Partial<Filtros>) {
+    const nuevo = { ...filtros, ...cambio };
+    setFiltros(nuevo);
+    if ("categoria" in cambio) {
+      const url = new URL(window.location.href);
+      if (nuevo.categoria === "Todos") url.searchParams.delete("categoria"); else url.searchParams.set("categoria", nuevo.categoria);
+      window.history.replaceState(null, "", url);
+    }
+  }
+  const reiniciar = () => { cambiar(sinFiltros); setConsulta(""); };
+
+  const texto = limpiar(consulta.trim());
+  const cumple = (p: Producto, sinCategoria = false) =>
+    (sinCategoria || filtros.categoria === "Todos" || p.categoria === filtros.categoria) &&
+    (!texto || limpiar(`${p.nombre} ${p.presentacion} ${p.descripcion} ${p.categoria}`).includes(texto)) &&
+    enRango(p.precio, filtros.precio) &&
+    (!filtros.formato || (filtros.formato === "pack") === esPack(p)) &&
+    (!filtros.envase || (filtros.envase === "retornable") === esRetornable(p)) &&
+    (!filtros.disponibles || stock(p.id) !== 0);
+  const ordenar = (lista: Producto[]) =>
+    orden === "menor" ? [...lista].sort((a, b) => a.precio - b.precio)
+    : orden === "mayor" ? [...lista].sort((a, b) => b.precio - a.precio)
+    : orden === "nombre" ? [...lista].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+    : lista;
+  const resultados = ordenar(productos.filter(p => cumple(p)));
+  const cuenta = (categoria: string) => productos.filter(p => cumple(p, true) && (categoria === "Todos" || p.categoria === categoria)).length;
+
+  const activos = [
+    filtros.categoria !== "Todos" && { texto: filtros.categoria, quitar: () => cambiar({ categoria: "Todos" }) },
+    filtros.precio && { texto: precios.find(x => x[0] === filtros.precio)![1], quitar: () => cambiar({ precio: "" }) },
+    filtros.formato && { texto: formatos.find(x => x[0] === filtros.formato)![1], quitar: () => cambiar({ formato: "" }) },
+    filtros.envase && { texto: envases.find(x => x[0] === filtros.envase)![1], quitar: () => cambiar({ envase: "" }) },
+    filtros.disponibles && { texto: "Disponibles", quitar: () => cambiar({ disponibles: false }) },
+    texto && { texto: `“${consulta.trim()}”`, quitar: () => setConsulta("") },
+  ].filter(Boolean) as { texto: string; quitar: () => void }[];
+  // Sin filtros se muestra por secciones; con cualquier filtro, una sola lista de resultados.
+  const agrupado = activos.length === 0 && !orden;
+
+  // El panel lateral y la hoja del celular usan grupos distintos para que sus opciones no se pisen.
+  const opciones = (lugar: string, titulo: string, valor: string, lista: readonly (readonly [string, string])[], clave: keyof Filtros) => (
+    <fieldset className={s.grupo}>
+      <legend>{titulo}</legend>
+      {lista.map(([id, nombre]) => (
+        <label key={id} className={s.opcion}>
+          <input type="radio" name={`${lugar}-${clave}`} checked={valor === id} onChange={() => cambiar({ [clave]: id })} />
+          <span>{nombre}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+  const contenidoFiltros = (lugar: string) => (
+    <>
+      <fieldset className={s.grupo}>
+        <legend>Categoría</legend>
+        {categorias.map(c => (
+          <label key={c} className={s.opcion}>
+            <input type="radio" name={`${lugar}-categoria`} checked={filtros.categoria === c} onChange={() => cambiar({ categoria: c })} />
+            <span>{c === "Todos" ? "Todo el catálogo" : c}</span><small>{cuenta(c)}</small>
+          </label>
+        ))}
+      </fieldset>
+      {opciones(lugar, "Precio", filtros.precio, precios, "precio")}
+      {opciones(lugar, "Presentación", filtros.formato, formatos, "formato")}
+      {opciones(lugar, "Envase", filtros.envase, envases, "envase")}
+      {demo && (
+        <label className={`${s.opcion} ${s.casilla}`}>
+          <input type="checkbox" checked={filtros.disponibles} onChange={e => cambiar({ disponibles: e.target.checked })} />
+          <span>Solo con stock</span>
+        </label>
+      )}
+    </>
+  );
+
+  return (
+    <div className={s.catalogo}>
+      <nav className={s.chips} aria-label="Categorías">
+        {categorias.map(c => (
+          <button key={c} type="button" aria-pressed={filtros.categoria === c} onClick={() => cambiar({ categoria: c })}>
+            <span className={s.chipFoto}><Image src={`/catalogo-oficial/${foto[c]}.webp`} alt="" fill sizes="40px" /></span>
+            {c === "Todos" ? "Todo" : c}
+          </button>
+        ))}
+      </nav>
+
+      <div className={s.cuerpo}>
+        <aside className={s.lateral} aria-label="Filtros">
+          <div className={s.lateralCabecera}><h2>Filtrar</h2>{activos.length > 0 && <button type="button" onClick={reiniciar}>Limpiar</button>}</div>
+          {contenidoFiltros("lateral")}
+        </aside>
+
+        <section className={s.contenido} aria-label="Productos">
+          <div className={s.barra}>
+            <label className={s.buscador}>
+              <Icono nombre="buscar" />
+              <input type="search" aria-label="Buscar productos" placeholder="Buscar agua, hielo, pulpas…" value={consulta} onChange={e => setConsulta(e.target.value)} />
+            </label>
+            <button type="button" className={s.botonFiltros} onClick={() => panel.current?.showModal()}>
+              Filtros{activos.length > 0 && <span>{activos.length}</span>}
+            </button>
+            <select aria-label="Ordenar" value={orden} onChange={e => setOrden(e.target.value)}>
+              {ordenes.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+            </select>
+          </div>
+
+          {promociones.length > 0 && (
+            <div className={s.ofertas}>{promociones.map(p => <article key={p.id}><strong>{p.nombre}</strong><span>{p.descripcion}</span></article>)}</div>
+          )}
+
+          {activos.length > 0 && (
+            <div className={s.activos} role="status">
+              <span>{plural(resultados.length, "producto", "productos")}</span>
+              {activos.map(a => <button key={a.texto} type="button" onClick={a.quitar} aria-label={`Quitar filtro ${a.texto}`}>{a.texto} <span aria-hidden="true">×</span></button>)}
+              <button type="button" className={s.limpiar} onClick={reiniciar}>Limpiar todo</button>
+            </div>
+          )}
+
+          {resultados.length === 0 ? (
+            <div className={s.vacio}>
+              <Icono nombre="buscar" />
+              <h2>No encontramos productos con esos filtros.</h2>
+              <p>Prueba con otra búsqueda o quita algún filtro.</p>
+              <button type="button" onClick={reiniciar}>Ver todo el catálogo</button>
+            </div>
+          ) : agrupado ? (
+            secciones.map(c => {
+              const lista = productos.filter(p => p.categoria === c);
+              return (
+                <section key={c} className={s.seccion} aria-labelledby={`sec-${c}`}>
+                  <header>
+                    <div><h2 id={`sec-${c}`}>{c}</h2><p>{descripcion[c]}</p></div>
+                    {lista.length > 4 && <button type="button" onClick={() => { cambiar({ categoria: c }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Ver los {lista.length}</button>}
+                  </header>
+                  <Grilla productos={lista.slice(0, 4)} />
+                </section>
+              );
+            })
+          ) : (
+            <Grilla productos={resultados} />
+          )}
+
+          <p className={s.nota}>Las recargas no incluyen envase nuevo. Sabores y colores sujetos a disponibilidad.</p>
+        </section>
+      </div>
+
+      <dialog ref={panel} className={s.hoja} aria-label="Filtros" onClick={e => { if (e.target === panel.current) panel.current.close(); }}>
+        <div className={s.hojaCabecera}>
+          <h2>Filtrar</h2>
+          <button type="button" aria-label="Cerrar filtros" onClick={() => panel.current?.close()}>×</button>
+        </div>
+        <div className={s.hojaCuerpo}>{contenidoFiltros("hoja")}</div>
+        <div className={s.hojaPie}>
+          <button type="button" onClick={reiniciar}>Limpiar</button>
+          <button type="button" className={s.principal} onClick={() => panel.current?.close()}>Ver {plural(resultados.length, "producto", "productos")}</button>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
+/* ---------- Tarjetas ---------- */
+
+function Grilla({ productos }: { productos: Producto[] }) {
+  return <div className={s.grilla}>{productos.map(p => <Tarjeta key={p.id} producto={p} />)}</div>;
+}
+
+function Tarjeta({ producto: p }: { producto: Producto }) {
+  const { promociones, stock, demo } = useCatalogo();
+  const { abrirProducto, agregar, ultimoAgregado } = useTienda();
+  const [cantidad, setCantidad] = useState(1);
+  const disponible = stock(p.id);
+  const maximo = disponible ?? 99;
+  const oferta = promociones.some(x => x.productos.includes(p.id));
+  const etiqueta = oferta ? "PROMOCIÓN" : p.etiqueta;
+  return (
+    <article className={s.tarjeta}>
+      <button type="button" className={s.foto} data-categoria={p.categoria} onClick={() => abrirProducto(p.id)} aria-label={`Ver detalles de ${p.nombre}`}>
+        <Image src={p.imagen} alt="" fill sizes="(max-width: 640px) 45vw, (max-width: 1100px) 30vw, 240px" quality={85} />
+        {etiqueta && <span className={s.etiqueta} data-oferta={oferta || undefined}>{etiqueta}</span>}
+      </button>
+      <div className={s.datos}>
+        <small>{p.presentacion}</small>
+        <h3><button type="button" onClick={() => abrirProducto(p.id)}>{p.nombre}</button></h3>
+        <p className={s.precio}>{moneda(p.precio)}<small>{esPack(p) ? "/ pack" : "/ unidad"}</small></p>
+        {demo && <p className={s.stock} data-agotado={disponible === 0 || undefined}>{disponible === 0 ? "Sin stock por ahora" : `${disponible} disponibles`}</p>}
+        <div className={s.acciones}>
+          <div className={s.cantidad}>
+            <button type="button" aria-label={`Restar ${p.nombre}`} disabled={cantidad <= 1} onClick={() => setCantidad(cantidad - 1)}>−</button>
+            <span aria-label={`Cantidad de ${p.nombre}`}>{cantidad}</span>
+            <button type="button" aria-label={`Sumar ${p.nombre}`} disabled={cantidad >= maximo} onClick={() => setCantidad(cantidad + 1)}>+</button>
+          </div>
+          <button type="button" className={s.agregar} disabled={disponible === 0} data-agregado={ultimoAgregado === p.id || undefined} onClick={() => agregar(p, cantidad)} aria-label={`Agregar ${p.nombre} al carrito`}>
+            {ultimoAgregado === p.id ? "✓" : <Icono nombre="carrito" />}<span>{ultimoAgregado === p.id ? "Agregado" : "Agregar"}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
 }

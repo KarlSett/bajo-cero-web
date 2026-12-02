@@ -1,0 +1,137 @@
+/* Páginas informativas de la tienda: "Para tu negocio" y "Entregas". */
+.pagina { --azul: var(--tienda-azul, #07568f); --borde: var(--tienda-borde, #dce7ed); --suave: var(--tienda-suave, #eef5f8);
+  --texto: var(--tienda-texto, #173b54); --gris: var(--tienda-secundario, #698492); --tarjeta: var(--tienda-tarjeta, #fff);
+  --media: var(--tienda-media, #f1f6f9); --sobre-azul: var(--tienda-fondo, #fff);
+  max-width: 1280px; margin: auto; padding: 28px 20px 80px; color: var(--texto); }
+
+/* Portada azul */
+.portada { position: relative; display: grid; gap: 24px; align-items: center; padding: 34px 24px; margin-bottom: 56px; overflow: hidden;
+  border-radius: 26px; background: linear-gradient(125deg, #063f6e, #0b6fae 58%, #36b4e5); color: #fff; }
+.portada::before { content: ""; position: absolute; width: 480px; height: 480px; right: -140px; top: -160px; border-radius: 50%; background: radial-gradient(circle, #ffffff2e, transparent 65%); }
+.portada > * { position: relative; }
+.etiqueta { margin: 0 0 12px; color: #ffd9a8; font-size: 15px; font-weight: 700; }
+.portada h1 { margin: 0 0 16px; font-family: var(--fuente-titulos), Georgia, serif; font-size: clamp(36px, 6vw, 62px); font-weight: 500; line-height: 1.03; letter-spacing: -1.5px; }
+.portada h1 em { color: #ffd9a8; }
+.portada p:not(.etiqueta) { max-width: 520px; margin: 0; color: #dcefff; font-size: 16px; line-height: 1.7; }
+.botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.botonClaro, .botonBorde, .boton { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 15px; font-weight: 700; text-decoration: none; transition: transform .2s, background .2s, box-shadow .2s; }
+.botonClaro { background: #fff; color: #0a4f80; }
+.botonClaro:hover { transform: translateY(-2px); box-shadow: 0 10px 24px #021a3040; }
+.botonBorde { border: 1px solid #ffffff80; color: #fff; }
+.botonBorde:hover { background: #ffffff1f; }
+.boton { background: var(--azul); color: var(--sobre-azul); }
+.boton:hover { transform: translateY(-2px); }
+.botonClaro svg, .boton svg { width: 16px; height: 16px; }
+.fotos { position: relative; height: 230px; }
+.fotos img { object-fit: contain; filter: drop-shadow(0 18px 24px #00213f55); }
+.fotos span { position: absolute; }
+.fotos span:nth-child(1) { inset: 0 35% 0 0; }
+.fotos span:nth-child(2) { inset: 18% 0 0 52%; }
+
+/* Encabezado de cada sección */
+.titulo { max-width: 640px; margin: 0 0 24px; }
+.titulo h2 { margin: 0 0 8px; font-family: var(--fuente-titulos), Georgia, serif; font-size: clamp(28px, 4vw, 40px); font-weight: 500; letter-spacing: -1px; line-height: 1.1; }
+.titulo p { margin: 0; color: var(--gris); font-size: 16px; line-height: 1.6; }
+.bloque { margin-bottom: 64px; }
+
+/* Tarjetas por tipo de negocio */
+.negocios { display: grid; gap: 16px; }
+.negocio { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--borde); border-radius: 20px; background: var(--tarjeta); overflow: hidden; }
+.negocioFoto { position: relative; height: 190px; background: linear-gradient(180deg, var(--media), var(--suave)); }
+.negocioFoto img { object-fit: contain; padding: 22px; }
+.negocioTexto { display: flex; flex-direction: column; padding: 20px 22px 22px; }
+.negocioTexto h3 { margin: 0 0 6px; font-size: 20px; }
+.negocioTexto > p { margin: 0 0 14px; color: var(--gris); font-size: 15px; line-height: 1.6; }
+.lista { margin: 0 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--borde); }
+.lista li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--borde); font-size: 14px; }
+.lista strong { color: var(--azul); white-space: nowrap; }
+.enlace { margin-top: auto; color: var(--azul); font-weight: 700; font-size: 15px; text-decoration: none; }
+.enlace:hover { text-decoration: underline; }
+
+/* Ventajas con ícono */
+.ventajas { display: grid; gap: 14px; }
+.ventaja { display: flex; gap: 16px; align-items: flex-start; padding: 20px; border-radius: 16px; background: var(--suave); }
+.icono { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--tarjeta); color: var(--azul); }
+.icono svg { width: 22px; height: 22px; }
+.ventaja h3 { margin: 2px 0 4px; font-size: 17px; }
+.ventaja p { margin: 0; color: var(--gris); font-size: 14px; line-height: 1.6; }
+
+/* Pasos numerados */
+.pasos { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.pasos li { position: relative; padding: 22px 22px 22px 76px; border: 1px solid var(--borde); border-radius: 18px; background: var(--tarjeta); counter-increment: paso; }
+.pasos li::before { content: counter(paso); position: absolute; left: 22px; top: 20px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #e99a44; color: #fff; font-weight: 800; }
+.pasos h3 { margin: 0 0 4px; font-size: 17px; }
+.pasos p { margin: 0; color: var(--gris); font-size: 14px; line-height: 1.6; }
+
+/* Modalidades de entrega */
+.modos { display: grid; gap: 16px; }
+.modo { padding: 26px; border-radius: 22px; border: 1px solid var(--borde); background: var(--tarjeta); }
+.modo[data-destacado] { border-color: var(--azul); box-shadow: inset 0 0 0 1px var(--azul); }
+.modo h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 22px; }
+.modo ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.modo li { position: relative; padding-left: 26px; color: var(--gris); font-size: 15px; line-height: 1.55; }
+.modo li::before { content: "✓"; position: absolute; left: 0; top: 0; color: #2f7d55; font-weight: 800; }
+
+/* Línea de estados del pedido */
+.estados { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.estados li { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding-bottom: 22px; }
+.estados li::before { content: ""; position: absolute; left: 21px; top: 40px; bottom: 0; width: 2px; background: var(--borde); }
+.estados li:last-child::before { display: none; }
+.estados li > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--suave); color: var(--azul); }
+.estados li:last-child > span { background: #2f7d55; color: #fff; }
+.estados svg { width: 20px; height: 20px; }
+.estados h3 { margin: 4px 0 2px; font-size: 17px; }
+.estados p { margin: 0; color: var(--gris); font-size: 14px; line-height: 1.55; }
+
+/* Preguntas frecuentes */
+.preguntas { display: grid; gap: 10px; }
+.preguntas details { border: 1px solid var(--borde); border-radius: 14px; background: var(--tarjeta); }
+.preguntas summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 20px; font-weight: 600; font-size: 16px; cursor: pointer; list-style: none; }
+.preguntas summary::-webkit-details-marker { display: none; }
+.preguntas summary::after { content: "+"; color: var(--azul); font-size: 22px; line-height: 1; transition: transform .2s; }
+.preguntas details[open] summary::after { transform: rotate(45deg); }
+.preguntas details p { margin: 0; padding: 0 20px 18px; color: var(--gris); font-size: 15px; line-height: 1.65; }
+
+/* Cierre */
+.cierre { display: grid; gap: 18px; align-items: center; padding: 30px 24px; border-radius: 22px; background: var(--suave); }
+.cierre h2 { margin: 0 0 6px; font-family: var(--fuente-titulos), Georgia, serif; font-size: clamp(26px, 4vw, 36px); font-weight: 500; }
+.cierre p { margin: 0; color: var(--gris); }
+
+/* Tablet */
+@media (min-width: 700px) {
+  .pagina { padding: 36px 32px 90px; }
+  .portada { padding: 44px 44px; }
+  .negocios, .modos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ventajas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cierre { grid-template-columns: 1fr auto; padding: 36px 40px; }
+}
+
+/* Computadora */
+@media (min-width: 1024px) {
+  .portada { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 400px; padding: 52px 60px; }
+  .fotos { height: 320px; }
+  .negocios { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ventajas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ventaja { flex-direction: column; }
+  .pasos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pasos li { padding: 76px 24px 24px; }
+  .pasos li::before { top: 24px; }
+  .dosColumnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+}
+
+@media (max-width: 699px) {
+  .fotos { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .negocio:hover, .negocio:hover .negocioFoto img, .botonClaro:hover, .boton:hover { transform: none; }
+}
+
+/* La tienda hereda el color en todos los enlaces (.tienda a); estos botones necesitan el suyo. */
+.pagina a.botonClaro { color: #0a4f80; }
+.pagina a.botonBorde { color: #fff; }
+.pagina a.boton { color: var(--sobre-azul); }
+.pagina a.enlace { color: var(--azul); }
+.dosColumnas { display: grid; gap: 48px; }
+.portada h1, .titulo h2, .cierre h2 { text-wrap: balance; }
+.lista strong { font-variant-numeric: tabular-nums; }

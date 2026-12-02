@@ -251,7 +251,7 @@
 .pantalla .marca p:last-child { color:#6d8fa2; font-size:.8rem; line-height:1.8; max-width:25ch; }
 .pantalla .sello { width:auto; height:auto; background:#fff; padding:.4rem .7rem; border-radius:.3rem; box-shadow:none; }
 .pantalla .sello img { display:block; width:145px; height:60px; object-fit:contain; }
-.pantalla .sello { width:145px; height:auto; background:transparent; padding:0; }
+.pantalla .sello { width:145px; height:auto; background:transparent; padding:0; border:0; box-shadow:none; }
 .pantalla { font-family:var(--fuente-tienda),system-ui,sans-serif; }
 .pantalla .marca h2,.pantalla .tarjeta h1 { font-family:var(--fuente-titulos),Georgia,serif; font-weight:500; letter-spacing:-1px; }
 .pantalla .tarjeta { border-radius:0 .75rem .75rem 0; box-shadow:none; border-top:1px solid var(--borde); }

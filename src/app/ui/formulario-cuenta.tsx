@@ -103,7 +103,7 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
 
   const contenido = (
         <section className={empleado ? undefined : styles.tarjeta}>
-          {login && <Link href="/" className={styles.regresar}>Volver a BajoCero</Link>}
+          {login && <Link href="/" className={styles.regresar}>Volver a Bajo Cero</Link>}
           <h1>{titulo}</h1>
           {login && <nav className={styles.accesos} aria-label="Tipo de acceso"><Link href="/login" aria-current={!accesoPersonal ? "page" : undefined}>Soy cliente</Link><Link href="/login?tipo=empleado" aria-current={accesoPersonal ? "page" : undefined}>Soy del equipo</Link></nav>}
           <p>{accesoPersonal ? "Ingresa con tu cuenta de trabajo. Verás las opciones disponibles para tu rol." : login ? "Ingresa las credenciales de tu cuenta de cliente." : empleado
@@ -170,9 +170,9 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
   return (
     <div className={`${styles.pantalla} ${login ? styles.loginVisual : styles.registroVisual} ${textoTienda.variable} ${titulosTienda.variable}`}>
       <aside className={`${styles.marca} ${!login ? styles.marcaRegistro : ""}`}>
-        <Link className={styles.sello} href="/" aria-label="Volver a BajoCero"><Marca tono={login ? "original" : "adaptable"} /></Link>
+        <Link className={styles.sello} href="/" aria-label="Volver a Bajo Cero"><Marca tono={login ? "original" : "adaptable"} /></Link>
         {login ? <>
-          <p className={styles.etiqueta}>BAJOCERO · AGUA PURIFICADA Y DERIVADOS</p>
+          <p className={styles.etiqueta}>BAJO CERO · AGUA PURIFICADA Y DERIVADOS</p>
           <h2>{accesoPersonal ? "Tu espacio de trabajo." : "Qué gusto verte."}</h2>
           <p>{accesoPersonal ? "El equipo que lleva la pureza más lejos." : "Una cuenta para tus compras como particular o empresa."}</p>
         </> : <>

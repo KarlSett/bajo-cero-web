@@ -21,7 +21,7 @@ const cookieSesion = cargar('src/lib/cookie-sesion.ts');
 const dependenciasSesion = { './cookie-sesion': cookieSesion, 'next/headers': { cookies: async () => ({ get: k => jar.get(k), set: (k,v,opciones) => jar.set(k,{ value:v, opciones }), delete: k => jar.delete(k) }) } };
 const sesion = cargar('src/lib/sesion.ts', dependenciasSesion);
 const login = cargar('src/app/api/cuentas/[accion]/route.ts', { '@/lib/sesion': sesion });
-const personal = cargar('src/app/api/personal/[...ruta]/route.ts', { '@/lib/sesion': sesion });
+const personal = cargar('src/app/api/personal/[...ruta]/route.ts', { '@/lib/sesion': sesion, '@/lib/contrato-api': cargar('src/lib/contrato-api.ts') });
 const lib = cargar('src/lib/personal.ts');
 const { crearCachePanel } = cargar('src/lib/cache-panel.ts');
 // El almacén de prueba guarda en memoria; las reglas completas se prueban en verificar-negocio.cjs.

@@ -89,3 +89,10 @@ body :focus-visible { outline: 3px solid #31a9d7; outline-offset: 3px; }
   [data-imprimir] :is(th, td) { padding: 5px 6px !important; }
   [data-imprimir] :is(tr, li) { break-inside: avoid; }
 }
+
+/* En el celular, el botón de tema del login y el registro pasa a un círculo arriba a la derecha para no tapar el formulario. */
+@media(max-width:700px) { .cambiar-tema:not([data-compacto]) { top:.9rem; right:.9rem; bottom:auto; left:auto; width:40px; height:40px; padding:0; justify-content:center; }.cambiar-tema:not([data-compacto]) .tema-claro,.cambiar-tema:not([data-compacto]) .tema-oscuro { display:none; } }
+
+/* Bajada suave al usar enlaces dentro de la página ("Conoce Bajo Cero"). */
+html { scroll-behavior: smooth; }
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } }

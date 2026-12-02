@@ -49,6 +49,15 @@ export default function Hero() {
       elemento.style.setProperty("--puntero-y", `${((posicion.current.y - rect.top) / rect.height - .5) * 12}px`);
     });
   }
+  // Bajada suave hasta la siguiente sección (sin animación si la persona prefiere menos movimiento).
+  function bajar(evento: { preventDefault: () => void }) {
+    const destino = document.getElementById("descubrir");
+    if (!destino) return;
+    evento.preventDefault();
+    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    destino.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "start" });
+    history.replaceState(null, "", "#descubrir");
+  }
   async function alternar() {
     const actual = video.current;
     if (!actual) return;
@@ -60,11 +69,11 @@ export default function Hero() {
     <div className={styles.veloCine} />
     <div className={styles.orbitasHero} aria-hidden="true"><span /><span /><span /></div>
     <div className={styles.heroCentro}>
-      <p className={styles.cineOrigen}><span /> AGUA PURIFICADA · CHUQUISACA, BOLIVIA</p>
+      
       <h1 className={styles.tituloMarca}><span className={styles.soloLectura}>Bajo Cero · Agua purificada y derivados</span><Marca tono="claro" decorativa grande /></h1>
       <p className={styles.cineDescripcion}>El agua de casa.<br /><span>Y todo lo que la acompaña.</span></p>
-      <div className={styles.cineBotones}><Link href="/catalogo" className={styles.botonCine}>Explorar productos <Icono nombre="flecha" /></Link><a href="#descubrir" className={styles.enlaceCine}>Conoce Bajo Cero <span>↓</span></a></div>
+      <div className={styles.cineBotones}><Link href="/catalogo" className={styles.botonCine}>Explorar productos <Icono nombre="flecha" /></Link><a href="#descubrir" className={styles.enlaceCine} onClick={bajar}>Conoce Bajo Cero <span>↓</span></a></div>
     </div>
-    <div className={styles.cinePie}><div className={styles.controlVideo}><button type="button" onClick={alternar} aria-label={reproduciendo ? "Pausar video de portada" : "Reproducir video de portada"} aria-pressed={reproduciendo}><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">{reproduciendo ? <path fill="currentColor" d="M5 4h3v12H5zm7 0h3v12h-3z" /> : <path fill="currentColor" d="m6 3 11 7-11 7z" />}</svg></button><span>{error ? "Video no disponible" : reproduciendo ? "Un momento de Bajo Cero" : "Video en pausa"}</span></div><a href="#descubrir" className={styles.desplazar}><span>HAY MÁS POR DESCUBRIR</span><span className={styles.lineaScroll} /></a><span className={styles.cineCoordenada}>HECHO AQUÍ.<br /><strong>PARA TU DÍA A DÍA.</strong></span></div>
+    <div className={styles.cinePie}><div className={styles.controlVideo}><button type="button" onClick={alternar} aria-label={reproduciendo ? "Pausar video de portada" : "Reproducir video de portada"} aria-pressed={reproduciendo}><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">{reproduciendo ? <path fill="currentColor" d="M5 4h3v12H5zm7 0h3v12h-3z" /> : <path fill="currentColor" d="m6 3 11 7-11 7z" />}</svg></button><span>{error ? "Video no disponible" : reproduciendo ? "Un momento de Bajo Cero" : "Video en pausa"}</span></div><a href="#descubrir" className={styles.desplazar} aria-label="Bajar a conocer Bajo Cero" onClick={bajar}><span className={styles.lineaScroll} /></a></div>
   </section></>;
 }

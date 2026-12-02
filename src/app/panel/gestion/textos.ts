@@ -14,7 +14,8 @@ const estados: Record<string, [texto: string, tono: string]> = {
   asignada: ["Asignada", "info"], en_camino: ["En camino", "alerta"], en_atencion: ["En atención", "alerta"],
   entregada: ["Entregada", "bien"], fallida: ["Fallida", "mal"], vigente: ["Vigente", "bien"], vencido: ["Vencido", "mal"],
   operativo: ["Operativo", "bien"], mantenimiento: ["En mantenimiento", "alerta"], habilitado: ["Habilitado", "bien"],
-  suspendido: ["Suspendido", "mal"], simulado: ["Registrado", "info"], fallido: ["Fallido", "mal"],
+  suspendido: ["Suspendido", "mal"], disponible: ["Disponible", "bien"], finalizada: ["Finalizada", "bien"],
+  activa: ["Activa", "bien"], inactiva: ["Inactiva", "neutro"], atendida: ["Atendida", "bien"], no_apta: ["No apta", "mal"], devuelto: ["Devuelto", "bien"], simulado: ["Registrado", "info"], fallido: ["Fallido", "mal"],
 };
 
 export const textoEstado = (estado: string) => estados[estado]?.[0] ?? estado;
