@@ -1,4 +1,4 @@
-import { cerrarSesion, consultarApi, leerSesion } from "@/lib/sesion";
+import { cerrarSesion, consultarApi, encabezadosApi, leerSesion } from "@/lib/sesion";
 
 export const maxDuration = 60;
 
@@ -39,7 +39,7 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
     const query = new URL(request.url).searchParams;
     for (const clave of ["texto", "estado", "tipo", "pagina", "tamano", "desde", "hasta"]) if (query.has(clave)) destino.searchParams.set(clave, query.get(clave)!);
     const inicio = Date.now();
-    const opciones = { headers: { "Content-Type": "application/json", "X-Empleado-Id": String(sesion.id) }, cache: "no-store" as const, signal: AbortSignal.any([cancelacion.signal, AbortSignal.timeout(55000)]) };
+    const opciones = { headers: encabezadosApi({ "Content-Type": "application/json", "X-Empleado-Id": String(sesion.id) }), cache: "no-store" as const, signal: AbortSignal.any([cancelacion.signal, AbortSignal.timeout(55000)]) };
     // Las lecturas se preparan en paralelo; no se entregan sin validar ambos resultados.
     // Las escrituras conservan la autorización previa, antes de contactar su endpoint.
     const [contexto, lectura] = request.method === "GET"

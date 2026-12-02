@@ -32,11 +32,17 @@ export async function cerrarSesion() {
   jar.delete(nombreCookie);
 }
 
+/** Encabezados para llamar a la API desde este servidor. La clave (API_KEY) nunca llega al navegador. */
+export function encabezadosApi(extra: Record<string, string> = {}): Record<string, string> {
+  const clave = process.env.API_KEY;
+  return clave ? { ...extra, "X-Api-Key": clave } : extra;
+}
+
 export async function consultarApi(ruta: string, sesion: Sesion) {
   const base = process.env.NEXT_PUBLIC_API_URL;
   if (!base) throw new Error("La conexión con el servidor no está configurada.");
   const respuesta = await fetch(new URL(ruta, base), {
-    headers: { [sesion.tipo === "empleado" ? "X-Empleado-Id" : "X-Cliente-Id"]: String(sesion.id) },
+    headers: encabezadosApi({ [sesion.tipo === "empleado" ? "X-Empleado-Id" : "X-Cliente-Id"]: String(sesion.id) }),
     cache: "no-store", signal: AbortSignal.timeout(20000),
   });
   const datos = await respuesta.json().catch(() => ({}));

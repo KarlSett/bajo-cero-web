@@ -1,4 +1,4 @@
-import { guardarSesion, type Sesion } from "@/lib/sesion";
+import { encabezadosApi, guardarSesion, type Sesion } from "@/lib/sesion";
 
 export const maxDuration = 60;
 
@@ -45,7 +45,7 @@ export async function POST(
     let respuesta: Response;
     try { respuesta = await fetch(new URL(rutas[accion], base), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: encabezadosApi({ "Content-Type": "application/json" }),
       body: JSON.stringify(cuerpo),
       cache: "no-store",
       signal: AbortSignal.timeout(55000),

@@ -14,6 +14,7 @@ Destino confirmado: frontend en **Vercel**, backend existente en **Render**. `ve
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `https://proyectointegrador2026-2.onrender.com` |
 | `SESSION_SECRET` | Clave aleatoria privada de al menos 32 caracteres, generada para el entorno. Nunca usar un prefijo NEXT_PUBLIC ni subirla al repositorio. |
+| `API_KEY` | La misma clave privada que tiene la API en Render. El servidor de la web la envía en `X-Api-Key`; nunca llega al navegador. Sin ella, la API rechaza las llamadas (salvo salud y catálogo). |
 
 La clave no debe regenerarse en cada petición o función. Para generarla localmente, ejecutar el comando indicado en `.env.example` y pegarla únicamente en la configuración privada del proyecto. No enviarla por el chat. `.env.local` ya contiene una clave local ignorada por Git; cada entorno publicado puede utilizar una distinta.
 
