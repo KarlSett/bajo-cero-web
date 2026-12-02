@@ -250,3 +250,5 @@
 @media(max-width:800px) { .portadaCatalogo { grid-template-columns:1fr; padding:32px 26px; } .portadaFotos { height:210px; } .catalogoNuevo .catalogoContenido .grillaProductos { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .categoriasFoto { display:flex; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x mandatory; } .categoriasFoto button { flex:0 0 132px; scroll-snap-align:start; } .catalogoNuevo .catalogoContenido .fotoProducto { height:190px; } .catalogoNuevo .productoDatos h2 { font-size:14px; } .catalogoNuevo .precio { font-size:21px; } }
 @media(prefers-reduced-motion:reduce) { .portadaFotos span { animation:none; } }
+/* En pantallas verticales el video se recorta: se encuadra la botella, que está al 25 % del ancho. */
+@media(max-aspect-ratio:1/1) { .heroCine { background-position:14% center; }.videoOriginal { object-position:14% center; } }
