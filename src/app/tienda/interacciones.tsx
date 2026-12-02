@@ -15,7 +15,7 @@ const Interacciones = createContext<Contexto | null>(null);
 
 export function TiendaProvider({ children }: { children: ReactNode }) {
   const carrito = useCarrito();
-  const { productos, stock } = useCatalogo();
+  const { todosProductos, stock } = useCatalogo();
   const [vista, setVista] = useState<Vista>(null);
   const [ultimoAgregado, setUltimoAgregado] = useState("");
   const [aviso, setAviso] = useState("");
@@ -32,7 +32,7 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
     reloj.current = setTimeout(() => { setUltimoAgregado(""); reloj.current = null; }, 1800);
     return true;
   }
-  return <Interacciones.Provider value={{ vista, ultimoAgregado, aviso, abrirCarrito: () => { setAviso(""); setVista({ tipo:"carrito" }); }, abrirProducto: id => { if (productos.some(p=>p.id===id)) { setAviso(""); setVista({ tipo:"producto",id }); } }, cerrar: () => { setVista(null); setAviso(""); }, agregar }}>{children}</Interacciones.Provider>;
+  return <Interacciones.Provider value={{ vista, ultimoAgregado, aviso, abrirCarrito: () => { setAviso(""); setVista({ tipo:"carrito" }); }, abrirProducto: id => { if (todosProductos.some(p=>p.id===id)) { setAviso(""); setVista({ tipo:"producto",id }); } }, cerrar: () => { setVista(null); setAviso(""); }, agregar }}>{children}</Interacciones.Provider>;
 }
 
 export function useTienda() {

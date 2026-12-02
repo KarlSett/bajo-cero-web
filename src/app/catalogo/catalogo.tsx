@@ -9,7 +9,6 @@ import s from "./catalogo.module.css";
 
 /* ---------- Filtros ---------- */
 
-const secciones = categorias.filter(c => c !== "Todos");
 const descripcion: Record<string, string> = {
   "Agua de mesa": "Botellones, recargas y botellas para cada momento.",
   "Agua saborizada": "Siete sabores en botellas de 600 ml.",
@@ -39,10 +38,15 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 /* ---------- Página ---------- */
 
 export default function CatalogoPublico({ categoriaInicial, productoInicial = "" }: { categoriaInicial: string; productoInicial?: string }) {
-  const { productos, promociones, stock, demo } = useCatalogo();
+  const { productos, promociones, stock, demo, cargando, error, usandoRespaldo, recargar } = useCatalogo();
   const { abrirProducto } = useTienda();
+  const categoriasDisponibles = demo || usandoRespaldo
+    ? categorias
+    : ["Todos", ...Array.from(new Set(productos.map(p => p.categoria).filter(Boolean)))];
+  const seccionesDisponibles = categoriasDisponibles.filter(c => c !== "Todos");
   const entrada = categoriaInicial === "Agua purificada" ? "Agua de mesa" : categoriaInicial;
   const [filtros, setFiltros] = useState<Filtros>({ ...sinFiltros, categoria: categorias.includes(entrada) ? entrada : "Todos" });
+  const categoriaActiva = categoriasDisponibles.includes(filtros.categoria) ? filtros.categoria : "Todos";
   const [consulta, setConsulta] = useState("");
   const [orden, setOrden] = useState("");
   const panel = useRef<HTMLDialogElement>(null);
@@ -66,7 +70,7 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
 
   const texto = limpiar(consulta.trim());
   const cumple = (p: Producto, sinCategoria = false) =>
-    (sinCategoria || filtros.categoria === "Todos" || p.categoria === filtros.categoria) &&
+    (sinCategoria || categoriaActiva === "Todos" || p.categoria === categoriaActiva) &&
     (!texto || limpiar(`${p.nombre} ${p.presentacion} ${p.descripcion} ${p.categoria}`).includes(texto)) &&
     enRango(p.precio, filtros.precio) &&
     (!filtros.formato || (filtros.formato === "pack") === esPack(p)) &&
@@ -81,7 +85,7 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
   const cuenta = (categoria: string) => productos.filter(p => cumple(p, true) && (categoria === "Todos" || p.categoria === categoria)).length;
 
   const activos = [
-    filtros.categoria !== "Todos" && { texto: filtros.categoria, quitar: () => cambiar({ categoria: "Todos" }) },
+    categoriaActiva !== "Todos" && { texto: categoriaActiva, quitar: () => cambiar({ categoria: "Todos" }) },
     filtros.precio && { texto: precios.find(x => x[0] === filtros.precio)![1], quitar: () => cambiar({ precio: "" }) },
     filtros.formato && { texto: formatos.find(x => x[0] === filtros.formato)![1], quitar: () => cambiar({ formato: "" }) },
     filtros.envase && { texto: envases.find(x => x[0] === filtros.envase)![1], quitar: () => cambiar({ envase: "" }) },
@@ -107,9 +111,9 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
     <>
       <fieldset className={s.grupo}>
         <legend>Categoría</legend>
-        {categorias.map(c => (
+        {categoriasDisponibles.map(c => (
           <label key={c} className={s.opcion}>
-            <input type="radio" name={`${lugar}-categoria`} checked={filtros.categoria === c} onChange={() => cambiar({ categoria: c })} />
+            <input type="radio" name={`${lugar}-categoria`} checked={categoriaActiva === c} onChange={() => cambiar({ categoria: c })} />
             <span>{c === "Todos" ? "Todo el catálogo" : c}</span><small>{cuenta(c)}</small>
           </label>
         ))}
@@ -117,7 +121,7 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
       {opciones(lugar, "Precio", filtros.precio, precios, "precio")}
       {opciones(lugar, "Presentación", filtros.formato, formatos, "formato")}
       {opciones(lugar, "Envase", filtros.envase, envases, "envase")}
-      {demo && (
+      {(demo || !usandoRespaldo) && (
         <label className={`${s.opcion} ${s.casilla}`}>
           <input type="checkbox" checked={filtros.disponibles} onChange={e => cambiar({ disponibles: e.target.checked })} />
           <span>Solo con stock</span>
@@ -129,9 +133,9 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
   return (
     <div className={s.catalogo}>
       <nav className={s.chips} aria-label="Categorías">
-        {categorias.map(c => (
-          <button key={c} type="button" aria-pressed={filtros.categoria === c} onClick={() => cambiar({ categoria: c })}>
-            <span className={s.chipFoto}><Image src={`/catalogo-oficial/${foto[c]}.webp`} alt="" fill sizes="40px" /></span>
+        {categoriasDisponibles.map(c => (
+          <button key={c} type="button" aria-pressed={categoriaActiva === c} onClick={() => cambiar({ categoria: c })}>
+            <span className={s.chipFoto}><Image src={`/catalogo-oficial/${foto[c] ?? "equipo-20l"}.webp`} alt="" fill sizes="40px" /></span>
             {c === "Todos" ? "Todo" : c}
           </button>
         ))}
@@ -169,6 +173,12 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
             </div>
           )}
 
+          {!demo && error && (
+            <p className={s.nota} role="alert">{error} <button type="button" onClick={recargar}>Reintentar</button></p>
+          )}
+          {!demo && cargando && (
+            <p className={s.nota} role="status">Consultando precios y stock en línea…</p>
+          )}
           {resultados.length === 0 ? (
             <div className={s.vacio}>
               <Icono nombre="buscar" />
@@ -177,12 +187,12 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
               <button type="button" onClick={reiniciar}>Ver todo el catálogo</button>
             </div>
           ) : agrupado ? (
-            secciones.map(c => {
+            seccionesDisponibles.map(c => {
               const lista = productos.filter(p => p.categoria === c);
               return (
                 <section key={c} className={s.seccion} aria-labelledby={`sec-${c}`}>
                   <header>
-                    <div><h2 id={`sec-${c}`}>{c}</h2><p>{descripcion[c]}</p></div>
+                    <div><h2 id={`sec-${c}`}>{c}</h2><p>{descripcion[c] ?? "Productos disponibles en línea."}</p></div>
                     {lista.length > 4 && <button type="button" onClick={() => { cambiar({ categoria: c }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Ver los {lista.length}</button>}
                   </header>
                   <Grilla productos={lista.slice(0, 4)} />
@@ -193,7 +203,7 @@ export default function CatalogoPublico({ categoriaInicial, productoInicial = ""
             <Grilla productos={resultados} />
           )}
 
-          <p className={s.nota}>Las recargas no incluyen envase nuevo. Sabores y colores sujetos a disponibilidad.</p>
+          <p className={s.nota}>{usandoRespaldo ? "Las recargas no incluyen envase nuevo. Sabores y colores sujetos a disponibilidad." : "Precios y stock consultados en tiempo real desde Bajo Cero."}</p>
         </section>
       </div>
 
@@ -219,7 +229,7 @@ function Grilla({ productos }: { productos: Producto[] }) {
 }
 
 function Tarjeta({ producto: p }: { producto: Producto }) {
-  const { promociones, stock, demo } = useCatalogo();
+  const { promociones, stock } = useCatalogo();
   const { abrirProducto, agregar, ultimoAgregado } = useTienda();
   const [cantidad, setCantidad] = useState(1);
   const disponible = stock(p.id);
@@ -229,14 +239,14 @@ function Tarjeta({ producto: p }: { producto: Producto }) {
   return (
     <article className={s.tarjeta}>
       <button type="button" className={s.foto} data-categoria={p.categoria} onClick={() => abrirProducto(p.id)} aria-label={`Ver detalles de ${p.nombre}`}>
-        <Image src={p.imagen} alt="" fill sizes="(max-width: 640px) 45vw, (max-width: 1100px) 30vw, 240px" quality={85} />
+        <Image src={p.imagen} alt="" fill unoptimized={p.imagen.startsWith("data:") || p.imagen.startsWith("http")} sizes="(max-width: 640px) 45vw, (max-width: 1100px) 30vw, 240px" quality={85} />
         {etiqueta && <span className={s.etiqueta} data-oferta={oferta || undefined}>{etiqueta}</span>}
       </button>
       <div className={s.datos}>
         <small>{p.presentacion}</small>
         <h3><button type="button" onClick={() => abrirProducto(p.id)}>{p.nombre}</button></h3>
         <p className={s.precio}>{moneda(p.precio)}<small>{esPack(p) ? "/ pack" : "/ unidad"}</small></p>
-        {demo && <p className={s.stock} data-agotado={disponible === 0 || undefined}>{disponible === 0 ? "Sin stock por ahora" : `${disponible} disponibles`}</p>}
+        {disponible !== null && <p className={s.stock} data-agotado={disponible === 0 || undefined}>{disponible === 0 ? "Sin stock por ahora" : `${disponible} disponibles`}</p>}
         <div className={s.acciones}>
           <div className={s.cantidad}>
             <button type="button" aria-label={`Restar ${p.nombre}`} disabled={cantidad <= 1} onClick={() => setCantidad(cantidad - 1)}>−</button>

@@ -8,11 +8,16 @@ import Icono from "../demo/icono";
 import Link from "../enlace-panel";
 import s from "./gestion.module.css";
 
-export type Modulo = { id: string; titulo: string; permiso: string; detalle: string };
+export type Modulo = { id: string; titulo: string; permiso: string | string[]; detalle: string };
 export type Grupo = { nombre: string; modulos: Modulo[] };
 
+const tieneAccesoModulo = (permiso: string | string[], permisos: string[]) =>
+  Array.isArray(permiso)
+    ? permiso.length === 0 || permiso.some(p => permisos.includes(p))
+    : permisos.includes(permiso);
+
 export const gruposPermitidos = (grupos: Grupo[], permisos: string[]): Grupo[] =>
-  grupos.map(g => ({ ...g, modulos: g.modulos.filter(m => permisos.includes(m.permiso)) })).filter(g => g.modulos.length);
+  grupos.map(g => ({ ...g, modulos: g.modulos.filter(m => tieneAccesoModulo(m.permiso, permisos)) })).filter(g => g.modulos.length);
 
 type Props = {
   grupos: Grupo[];

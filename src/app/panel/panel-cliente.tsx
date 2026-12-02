@@ -10,11 +10,11 @@ import Icono from "./demo/icono";
 import AltaEmpleado from "./alta-empleado";
 import CuentasEmpleados from "./cuentas-empleados";
 import RolesPermisos from "./roles-permisos";
-import Directorio from "./directorio";
 import MarcoPanel, { gruposPermitidos, type Grupo } from "./gestion/marco-panel";
 import { AccesoApi } from "./acceso-api";
 import useConsulta from "./use-consulta";
 import { Indicadores, SeccionApi, gruposApi } from "./real/modulos";
+import { ClientesReal } from "./real/comercial";
 import s from "./centro.module.css";
 
 const grupos: Grupo[] = [
@@ -82,7 +82,9 @@ function PanelNavegable({ sesionInicial, errorInicial }: Props) {
         <section className={s.surface}><Link href="/panel?vista=empleados" className={s.secondary}>← Volver a empleados</Link><RegistrarEmpleado /></section>
       )}
       {seccion?.id === "roles" && <RolesPermisos permisosUsuario={sesion.permisos} />}
-      {(seccion?.id === "clientes" || seccion?.id === "historial") && <Directorio key={seccion.id} historial={seccion.id === "historial"} />}
+      {(seccion?.id === "clientes" || seccion?.id === "historial") && (
+        <ClientesReal key={seccion.id} permisos={sesion.permisos} historialInicial={seccion.id === "historial"} />
+      )}
       {seccion && <SeccionApi key={seccion.id} id={seccion.id} permisos={sesion.permisos} />}
     </MarcoPanel>
   );

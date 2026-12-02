@@ -3,22 +3,25 @@ import { useState, type ReactNode } from "react";
 import type { Grupo } from "../gestion/marco-panel";
 import Dialogo from "../dialogo";
 import useConsulta from "../use-consulta";
-import { Boton, Detalles, Pestanas, Tabla, activoInactivo, type Columna } from "../gestion/ui";
-import { fecha, fechaHora, medios, moneda, numero } from "../gestion/textos";
+import { Boton, Detalles, Tabla, activoInactivo, type Columna } from "../gestion/ui";
+import { fecha, fechaHora, moneda, numero } from "../gestion/textos";
 import { descargarExcel } from "../gestion/excel";
 import base from "../centro.module.css";
 import { Estado, ModuloCrud, ModuloLista, estado, useEnviar, useLista, useOpciones, type ConfigCrud } from "./recurso";
+import { ComprasReal, InventarioReal, ProduccionReal } from "./operacion";
+import { PrestamosReal, VentasReal } from "./comercial";
+import { RepartoReal, VehiculosReal, ZonasReal } from "./logistica";
 
 /** Secciones conectadas a la API de Render. El menú solo muestra las que permite el rol. */
 export const gruposApi: Grupo[] = [
   { nombre: "Ventas", modulos: [
-    { id: "ventas", titulo: "Ventas", permiso: "ventas.leer", detalle: "Ventas, saldos y pagos registrados." },
+    { id: "ventas", titulo: "Ventas", permiso: "ventas.leer", detalle: "Ventas, cobros, pagos QR y reembolsos." },
     { id: "promociones", titulo: "Promociones", permiso: "promociones.leer", detalle: "Descuentos con vigencia y productos." },
     { id: "prestamos", titulo: "Préstamos de envases", permiso: "activos.leer", detalle: "Botellones y dispensers prestados." },
   ] },
   { nombre: "Catálogo y stock", modulos: [
     { id: "catalogo", titulo: "Catálogo", permiso: "productos.leer", detalle: "Productos, precios y formatos de venta." },
-    { id: "inventario", titulo: "Inventario", permiso: "inventario.leer", detalle: "Lotes, existencias y movimientos." },
+    { id: "inventario", titulo: "Inventario", permiso: "inventario.leer", detalle: "Lotes, existencias, ajustes y movimientos." },
     { id: "almacenes", titulo: "Almacenes", permiso: "almacenes.leer", detalle: "Lugares donde se guarda el stock." },
     { id: "alertas", titulo: "Alertas", permiso: "alertas.leer", detalle: "Stock mínimo y vencimientos." },
   ] },
@@ -26,7 +29,12 @@ export const gruposApi: Grupo[] = [
     { id: "proveedores", titulo: "Proveedores", permiso: "proveedores.leer", detalle: "Empresas que venden insumos." },
     { id: "insumos", titulo: "Insumos", permiso: "insumos.leer", detalle: "Materiales para producir." },
     { id: "compras", titulo: "Compras", permiso: "compras.leer", detalle: "Órdenes de compra y recepciones." },
-    { id: "produccion", titulo: "Producción", permiso: "produccion.leer", detalle: "Órdenes de producción y lotes." },
+    { id: "produccion", titulo: "Producción", permiso: "produccion.leer", detalle: "Órdenes de producción, recetas y lotes." },
+  ] },
+  { nombre: "Reparto", modulos: [
+    { id: "zonas", titulo: "Zonas y tarifas", permiso: "logistica.leer", detalle: "Cobertura GeoJSON y tarifas de envío." },
+    { id: "vehiculos", titulo: "Vehículos y repartidores", permiso: "logistica.leer", detalle: "Flota, repartidores y asignaciones." },
+    { id: "reparto", titulo: "Recorridos y entregas", permiso: ["logistica.leer", "logistica.gestionar", "reparto.ejecutar", "pedidos.gestionar"], detalle: "Recorridos, carga, entregas y pedidos." },
   ] },
   { nombre: "Control", modulos: [
     { id: "reportes", titulo: "Reportes", permiso: "reportes.leer", detalle: "Ventas, inventario, cobranza y más." },
@@ -41,12 +49,6 @@ type Proveedor = { proveedorId: number; razonSocial: string; nit: string; nombre
 type Almacen = { almacenamientoId: number; nombre: string; tipo: string; descripcion: string; capacidad: number | null; estado: string };
 type Insumo = { insumoId: number; nombre: string; unidadMedida: string; nivelMinimo: number; estado: string; existencia?: number; existenciaTotal?: number; bajoMinimo?: boolean };
 type Promocion = { promocionId: number; nombre: string; tipoDescuento: string; valorDescuento: number; fechaInicio: string; fechaFin: string; combinable: boolean; estado: string };
-type TipoActivo = { tipoActivoId: number; nombre: string; valorReposicion: number; estado: string };
-type Prestamo = { prestamoId: number; cliente?: string; clienteId: number; tipoActivo?: string; cantidad: number; pendiente?: number; fechaEntrega: string; plazoDevolucion: string | null; estado: string };
-type Venta = { ventaId: number; cliente: string | null; tipo: string; fecha: string; total: number; pagado: number; saldo: number; estado: string; estadoPago: string; pedidoClienteId: number | null };
-type Lote = { loteId: number; codigoLote: string; producto: string; fechaElaboracion: string; fechaVencimiento: string | null; disponible: number; reservado: number; noApta: number; vencido: boolean; proximoAVencer: boolean; estado: string };
-type Orden = { ordenId: number; producto: string; fechaCreacion: string; cantidadPlanificada: number; estado: string; cantidadLotes: number };
-type Compra = { pedidoCompraId?: number; pedidoId?: number; proveedor?: string; fechaPedido: string; estado: string; total?: number };
 type Alerta = { alertaId: number; tipo: string; mensaje?: string; descripcion?: string; fecha?: string; fechaGeneracion?: string; estado: string };
 type Auditoria = { auditoriaId: number; fechaHora: string; empleadoId: number | null; clienteId: number | null; entidad: string; registroId: string; operacion: string };
 
@@ -84,17 +86,6 @@ const almacenes: ConfigCrud<Almacen> = {
     { n: "capacidad", t: "Capacidad", tipo: "numero", opcional: true },
     { n: "estado", t: "Estado", tipo: "lista", opciones: activoInactivo, solo: "editar" },
   ],
-};
-
-const tiposActivo: ConfigCrud<TipoActivo> = {
-  ruta: "activos/tipos", paginada: false, id: x => x.tipoActivoId, nombre: x => x.nombre, singular: "tipo de envase",
-  crear: "activos.reponer", editar: "activos.reponer",
-  columnas: [
-    { titulo: "Tipo", celda: x => <strong>{x.nombre}</strong> },
-    { titulo: "Valor de reposición", celda: x => moneda(x.valorReposicion), numero: true },
-    { titulo: "Estado", celda: x => estado(x.estado) },
-  ],
-  campos: [{ n: "nombre", t: "Nombre" }, { n: "valorReposicion", t: "Valor de reposición (Bs)", tipo: "decimal" }, { n: "estado", t: "Estado", tipo: "lista", opciones: activoInactivo }],
 };
 
 /* ---------- Pantallas ---------- */
@@ -198,91 +189,6 @@ function Promociones({ permisos }: { permisos: string[] }) {
   return <ModuloCrud config={config} permisos={permisos} />;
 }
 
-function Prestamos({ permisos }: { permisos: string[] }) {
-  return (
-    <section className={base.surface}>
-      <Pestanas opciones={["Préstamos", "Tipos de envase"]}>
-        {p => p === "Préstamos"
-          ? <ModuloLista<Prestamo> ruta="activos/prestamos" clave={x => x.prestamoId} buscar={x => `${x.cliente ?? x.clienteId} ${x.tipoActivo ?? ""}`}
-              vacio="No hay envases prestados." columnas={[
-                { titulo: "Cliente", celda: x => x.cliente ?? `Cliente ${x.clienteId}` },
-                { titulo: "Envase", celda: x => x.tipoActivo ?? "—" },
-                { titulo: "Cantidad", celda: x => `${x.cantidad}${x.pendiente !== undefined ? ` (${x.pendiente} pendientes)` : ""}`, numero: true },
-                { titulo: "Entrega", celda: x => fecha(x.fechaEntrega) }, { titulo: "Devolver hasta", celda: x => fecha(x.plazoDevolucion) },
-                { titulo: "Estado", celda: x => estado(x.estado) },
-              ]} />
-          : <ModuloCrud config={tiposActivo} permisos={permisos} />}
-      </Pestanas>
-    </section>
-  );
-}
-
-function Ventas() {
-  const [abierta, setAbierta] = useState<number | null>(null);
-  return (
-    <section className={base.surface}>
-      <ModuloLista<Venta> ruta="ventas" clave={x => x.ventaId} buscar={x => `${x.ventaId} ${x.cliente ?? ""} ${x.estado}`}
-        vacio="Todavía no hay ventas." columnas={[
-          { titulo: "N.º", celda: x => <strong>{x.ventaId}</strong> },
-          { titulo: "Fecha", celda: x => fechaHora(x.fecha) },
-          { titulo: "Cliente", celda: x => x.cliente ?? "Sin cliente" },
-          { titulo: "Origen", celda: x => (x.pedidoClienteId ? `Pedido ${x.pedidoClienteId}` : "Local") },
-          { titulo: "Total", celda: x => moneda(x.total), numero: true },
-          { titulo: "Saldo", celda: x => moneda(x.saldo), numero: true },
-          { titulo: "Estado", celda: x => <>{estado(x.estado)} {estado(x.estadoPago)}</> },
-          { titulo: "", celda: x => <Boton onClick={() => setAbierta(x.ventaId)}>Ver</Boton> },
-        ]} />
-      {abierta && <Dialogo titulo={`Venta ${abierta}`} cerrar={() => setAbierta(null)}><DetalleVenta id={abierta} /></Dialogo>}
-    </section>
-  );
-}
-
-type LineaVenta = { producto: string; formato: string; codigoLote: string; cantidadPaquetes: number; precioUnitarioCobrado: number; importe: number };
-type PagoVenta = { pagoId: number; fecha: string; importe: number; medio: string; estado: string };
-function DetalleVenta({ id }: { id: number }) {
-  const { datos: v, cargando, error, recargar } = useConsulta<(Venta & { subtotal: number; descuentoTotal: number; costoEnvio: number; lineas: LineaVenta[]; pagos: PagoVenta[] }) | null>(`ventas/${id}`, null);
-  if (!v) return <Estado cargando={cargando} error={error} recargar={recargar} />;
-  return (
-    <div style={{ padding: "0 24px 24px" }}>
-      <Detalles datos={[["Cliente", v.cliente ?? "Sin cliente"], ["Fecha", fechaHora(v.fecha)], ["Tipo", v.tipo === "credito" ? "Crédito" : "Contado"],
-        ["Subtotal", moneda(v.subtotal)], ["Descuento", moneda(v.descuentoTotal)], ["Envío", moneda(v.costoEnvio)], ["Total", moneda(v.total)],
-        ["Pagado", moneda(v.pagado)], ["Saldo", moneda(v.saldo)]]} />
-      <h3>Productos</h3>
-      <Tabla filas={v.lineas} clave={l => `${l.codigoLote}-${l.formato}`} columnas={[
-        { titulo: "Producto", celda: l => <>{l.producto}<br /><small>{l.formato} · lote {l.codigoLote}</small></> },
-        { titulo: "Cantidad", celda: l => l.cantidadPaquetes, numero: true },
-        { titulo: "Precio", celda: l => moneda(l.precioUnitarioCobrado), numero: true },
-        { titulo: "Importe", celda: l => moneda(l.importe), numero: true },
-      ]} />
-      <h3>Pagos</h3>
-      <Tabla filas={v.pagos} clave={p => p.pagoId} vacio="Sin pagos." columnas={[
-        { titulo: "Fecha", celda: p => fechaHora(p.fecha) }, { titulo: "Medio", celda: p => medios[p.medio as keyof typeof medios] ?? p.medio },
-        { titulo: "Importe", celda: p => moneda(p.importe), numero: true }, { titulo: "Estado", celda: p => estado(p.estado) },
-      ]} />
-    </div>
-  );
-}
-
-function Inventario() {
-  return (
-    <section className={base.surface}>
-      <Pestanas opciones={["Lotes", "Existencias", "Movimientos"]}>
-        {p => p === "Lotes"
-          ? <ModuloLista<Lote> ruta="inventario/lotes" clave={x => x.loteId} buscar={x => `${x.codigoLote} ${x.producto}`} vacio="No hay lotes registrados." columnas={[
-              { titulo: "Lote", celda: x => <><strong>{x.codigoLote}</strong><br /><small>{x.producto}</small></> },
-              { titulo: "Elaborado", celda: x => fecha(x.fechaElaboracion) },
-              { titulo: "Vence", celda: x => <>{fecha(x.fechaVencimiento)}{x.vencido ? <> {estado("vencido")}</> : x.proximoAVencer ? <> {estado("pendiente")}</> : null}</> },
-              { titulo: "Disponible", celda: x => numero(x.disponible), numero: true },
-              { titulo: "Reservado", celda: x => numero(x.reservado), numero: true },
-              { titulo: "No apto", celda: x => numero(x.noApta), numero: true },
-            ]} />
-          : p === "Existencias" ? <TablaLibre ruta="inventario/existencias" vacio="No hay existencias registradas." />
-          : <TablaLibre ruta="inventario/movimientos" vacio="No hay movimientos registrados." />}
-      </Pestanas>
-    </section>
-  );
-}
-
 function Alertas({ permisos }: { permisos: string[] }) {
   const enviar = useEnviar();
   const { filas, cargando, error, recargar } = useLista<Alerta>("alertas");
@@ -307,37 +213,6 @@ function Alertas({ permisos }: { permisos: string[] }) {
             if (observacion) void hacer(() => enviar("POST", `alertas/${x.alertaId}/atender`, { observacion }), "Alerta atendida.");
           }}>Atender</Boton> }] : []),
         ]} />}
-    </section>
-  );
-}
-
-function Compras() {
-  return (
-    <section className={base.surface}>
-      <ModuloLista<Compra> ruta="compras" clave={x => x.pedidoCompraId ?? x.pedidoId ?? 0} buscar={x => `${x.proveedor ?? ""} ${x.estado}`}
-        vacio="Todavía no hay compras registradas." columnas={[
-          { titulo: "N.º", celda: x => x.pedidoCompraId ?? x.pedidoId },
-          { titulo: "Proveedor", celda: x => x.proveedor ?? "—" },
-          { titulo: "Fecha", celda: x => fecha(x.fechaPedido) },
-          { titulo: "Total", celda: x => (x.total === undefined ? "—" : moneda(x.total)), numero: true },
-          { titulo: "Estado", celda: x => estado(x.estado) },
-        ]} />
-    </section>
-  );
-}
-
-function Produccion() {
-  return (
-    <section className={base.surface}>
-      <ModuloLista<Orden> ruta="produccion/ordenes" clave={x => x.ordenId} buscar={x => `${x.ordenId} ${x.producto}`}
-        vacio="Todavía no hay órdenes de producción." columnas={[
-          { titulo: "N.º", celda: x => <strong>{x.ordenId}</strong> },
-          { titulo: "Producto", celda: x => x.producto },
-          { titulo: "Creada", celda: x => fechaHora(x.fechaCreacion) },
-          { titulo: "Cantidad", celda: x => numero(x.cantidadPlanificada), numero: true },
-          { titulo: "Lotes", celda: x => x.cantidadLotes, numero: true },
-          { titulo: "Estado", celda: x => estado(x.estado) },
-        ]} />
     </section>
   );
 }
@@ -376,11 +251,6 @@ function TablaObjetos({ filas, vacio }: { filas: Record<string, unknown>[]; vaci
   const claves = [...new Set(filas.flatMap(f => Object.keys(f)))].filter(k => !/Id$/.test(k) || k === "loteId").slice(0, 9);
   const columnas: Columna<Record<string, unknown>>[] = claves.map(k => ({ titulo: titulo(k), celda: f => valor(k, f[k]), numero: typeof filas[0]?.[k] === "number" }));
   return <Tabla filas={filas} columnas={columnas} clave={f => JSON.stringify(f)} vacio={vacio} buscar={f => Object.values(f).join(" ")} />;
-}
-
-function TablaLibre({ ruta, vacio }: { ruta: string; vacio: string }) {
-  const { filas, cargando, error, recargar } = useLista<Record<string, unknown>>(ruta);
-  return <><Estado cargando={cargando} error={error} recargar={recargar} />{!cargando && !error && <TablaObjetos filas={filas} vacio={vacio} />}</>;
 }
 
 const hoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/La_Paz" });
@@ -448,17 +318,20 @@ export function Indicadores() {
 /** Dibuja la sección elegida. */
 export function SeccionApi({ id, permisos }: { id: string; permisos: string[] }) {
   switch (id) {
-    case "ventas": return <Ventas />;
+    case "ventas": return <VentasReal permisos={permisos} />;
     case "promociones": return <Promociones permisos={permisos} />;
-    case "prestamos": return <Prestamos permisos={permisos} />;
+    case "prestamos": return <PrestamosReal permisos={permisos} />;
     case "catalogo": return <Catalogo permisos={permisos} />;
-    case "inventario": return <Inventario />;
+    case "inventario": return <InventarioReal permisos={permisos} />;
     case "almacenes": return <ModuloCrud config={almacenes} permisos={permisos} />;
     case "alertas": return <Alertas permisos={permisos} />;
     case "proveedores": return <ModuloCrud config={proveedores} permisos={permisos} />;
     case "insumos": return <Insumos permisos={permisos} />;
-    case "compras": return <Compras />;
-    case "produccion": return <Produccion />;
+    case "compras": return <ComprasReal permisos={permisos} />;
+    case "produccion": return <ProduccionReal permisos={permisos} />;
+    case "zonas": return <ZonasReal permisos={permisos} />;
+    case "vehiculos": return <VehiculosReal permisos={permisos} />;
+    case "reparto": return <RepartoReal permisos={permisos} />;
     case "reportes": return <Reportes />;
     case "auditoria": return <Auditoria />;
     default: return null;
