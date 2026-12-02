@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { productos, moneda } from "./datos";
+import { useCatalogo } from "./catalogo";
+import { productos as oficiales, moneda } from "./datos";
 import Icono from "./icono";
 import styles from "./tienda.module.css";
 
@@ -15,6 +16,7 @@ const opciones = [
 ];
 
 export default function Explorador() {
+  const { productos } = useCatalogo();
   const [activo, setActivo] = useState(0);
   const botones = useRef<(HTMLButtonElement | null)[]>([]);
   const escenario = useRef<HTMLDivElement>(null);
@@ -24,7 +26,7 @@ export default function Explorador() {
   const elegida = opciones[activo];
   const dimensiones: Record<string, { ancho:number; alto:number }> = { "equipo-20l":{ancho:355,alto:784}, saborizada:{ancho:104,alto:296}, "hielo-15":{ancho:261,alto:321}, "pulpa-maracuya":{ancho:248,alto:136} };
   const dimension = dimensiones[elegida.foto];
-  const producto = productos.find(p => p.id === elegida.id)!;
+  const producto = (productos.find(p => p.id === elegida.id) ?? oficiales.find(p => p.id === elegida.id))!;
   function navegar(e: KeyboardEvent<HTMLButtonElement>) {
     let siguiente = activo;
     if (e.key === "ArrowRight" || e.key === "ArrowDown") siguiente = (activo + 1) % opciones.length;

@@ -7,10 +7,10 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const ts = require(path.join(root, 'node_modules/typescript'));
-const jar = new Map(); const llamadas = []; const persistencia = new Map();
+const jar = new Map(); const llamadas = [];
 let contexto = { permisos: ['empleados.leer', 'empleados.crear', 'empleados.desactivar', 'roles.leer', 'roles.crear', 'roles.actualizar', 'roles.asignar'] };
 let respuesta = { status: 200, data: { items: [], paginacion: { pagina: 1, total: 0, totalPaginas: 0 } } };
-const sandbox = { console, URL, Request, Response, AbortSignal, AbortController, Map, Date, Buffer, structuredClone, process: { env: { NEXT_PUBLIC_API_URL: 'https://render-prueba.example', NODE_ENV: 'test', SESSION_SECRET: 'clave-publica-exclusiva-de-pruebas-no-usar-en-produccion' } }, sessionStorage: { getItem: k => persistencia.get(k), setItem: (k,v) => persistencia.set(k,v) }, fetch: async (url, opciones) => { llamadas.push({ url: String(url), opciones }); return String(url).endsWith('/api/auth/contexto') ? Response.json(contexto) : Response.json(respuesta.data, { status: respuesta.status }); } };
+const sandbox = { console, URL, Request, Response, AbortSignal, AbortController, Map, Date, Buffer, structuredClone, process: { env: { NEXT_PUBLIC_API_URL: 'https://render-prueba.example', NODE_ENV: 'test', SESSION_SECRET: 'clave-publica-exclusiva-de-pruebas-no-usar-en-produccion' } }, fetch: async (url, opciones) => { llamadas.push({ url: String(url), opciones }); return String(url).endsWith('/api/auth/contexto') ? Response.json(contexto) : Response.json(respuesta.data, { status: respuesta.status }); } };
 function cargar(archivo, dependencias = {}) {
   const js = ts.transpileModule(fs.readFileSync(path.join(root, archivo), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const modulo = { exports: {} };
@@ -24,7 +24,12 @@ const login = cargar('src/app/api/cuentas/[accion]/route.ts', { '@/lib/sesion': 
 const personal = cargar('src/app/api/personal/[...ruta]/route.ts', { '@/lib/sesion': sesion });
 const lib = cargar('src/lib/personal.ts');
 const { crearCachePanel } = cargar('src/lib/cache-panel.ts');
-const demo = cargar('src/app/panel/demo/simulacion.ts', { '@/lib/personal': lib });
+// El almacén de prueba guarda en memoria; las reglas completas se prueban en verificar-negocio.cjs.
+const permisosDemo = cargar('src/negocio/permisos.ts');
+const semilla = cargar('src/negocio/semilla.ts', { '@/app/tienda/datos': cargar('src/app/tienda/datos.ts'), './permisos': permisosDemo, './util': cargar('src/negocio/util.ts') });
+let estadoDemo = semilla.crearSemilla();
+const almacen = { leerEstado: () => estadoDemo, modificarEstado: (_operacion, _responsable, cambiar) => { const copia = structuredClone(estadoDemo); const resultado = cambiar(copia); estadoDemo = copia; return resultado; } };
+const demo = cargar('src/app/panel/demo/simulacion.ts', { '@/lib/personal': lib, '@/negocio/almacen': almacen, '@/negocio/permisos': permisosDemo, '@/negocio/util': cargar('src/negocio/util.ts') });
 const usuario = { tipo: 'empleado', id: 24, usuario: 'prueba', nombre: 'Equipo Prueba', roles: ['administrador'], permisos: contexto.permisos };
 const peticion = (ruta, metodo = 'GET', cuerpo, origin = 'http://localhost:3000') => new Request('http://localhost:3000/api/personal/' + ruta, { method: metodo, headers: { origin, 'Content-Type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
 const ejecutar = (ruta, metodo = 'GET', cuerpo, origin) => personal[metodo](peticion(ruta,metodo,cuerpo,origin), { params: Promise.resolve({ ruta: ruta.split('?')[0].split('/') }) });
@@ -48,11 +53,12 @@ function ok(texto) { comprobaciones++; console.log('OK: ' + texto); }
   respuesta = {status:200,data:{rolId:8}}; assert.equal((await ejecutar('roles/8/permisos','PUT',{permisos:['empleados.leer']})).status,200); assert.equal(llamadas.at(-1).opciones.method,'PUT'); assert.equal(JSON.parse(llamadas.at(-1).opciones.body).permisos[0],'empleados.leer'); ok('Permisos del rol enviados con el contrato real.');
   respuesta = {status:401,data:{detail:'Cuenta inactiva'}}; assert.equal((await ejecutar('empleados')).status,401); assert.equal(await sesion.leerSesion(),null); ok('Respuesta 401 invalida la sesion local.');
   respuesta = {status:200,data:{tipo:'cliente',usuario:'cliente',cliente:{clienteId:8}}}; const respuestaLogin = await login.POST(new Request('http://localhost:3000/api/cuentas/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:'cliente',usuario:'cliente',contrasena:'solo-prueba'})}),{params:Promise.resolve({accion:'login'})}); assert.equal((await respuestaLogin.json()).destino,'/'); await sesion.cerrarSesion(); ok('Login cliente vuelve a la landing y cerrar sesion elimina acceso.');
-  const api = demo.crearApiDemo('admin'); const nuevo = await api('roles',{method:'POST',body:JSON.stringify({nombre:'supervisor',descripcion:'Prueba',permisos:['empleados.leer']})}); assert.ok(nuevo.rolId>3); await assert.rejects(()=>api('roles',{method:'POST',body:JSON.stringify({nombre:'supervisor'})})); ok('Demostracion crea roles y rechaza duplicados.');
+  const api = demo.crearApiDemo('admin'); const nuevo = await api('roles',{method:'POST',body:JSON.stringify({nombre:'supervisor',descripcion:'Prueba',permisos:['empleados.leer']})}); assert.ok(nuevo.rolId>6); await assert.rejects(()=>api('roles',{method:'POST',body:JSON.stringify({nombre:'supervisor'})})); ok('Demostracion crea roles y rechaza duplicados.');
   await api('roles/'+nuevo.rolId+'/permisos',{method:'PUT',body:JSON.stringify({permisos:['clientes.leer']})}); assert.equal((await api('roles/'+nuevo.rolId)).permisos[0],'clientes.leer'); ok('Edicion de permisos reflejada en el detalle.');
-  await api('empleados/2/desactivar',{method:'POST',body:JSON.stringify({motivo:'Prueba'})}); assert.equal((await api('empleados/2')).estado,'inactivo'); assert.equal((await api('empleados/2')).roles[0].vigente,false); await api('empleados/2/reactivar',{method:'POST'}); assert.equal((await api('empleados/2')).roles[0].vigente,false); ok('Reactivar no restaura vigencias cerradas.');
-  const gerente = demo.crearApiDemo('gerente'); await assert.rejects(()=>gerente('roles',{method:'POST',body:'{}'})); assert.equal((await gerente('empleados')).items.length,4); ok('Gerente consulta personal sin poder modificar roles.');
-  const otraInstancia = demo.crearApiDemo('admin'); assert.ok((await otraInstancia('roles')).some(r=>r.nombre==='supervisor')); ok('Cambios de demostracion persisten en la pestaña sin llamadas a Render.');
+  await api('empleados/4/desactivar',{method:'POST',body:JSON.stringify({motivo:'Prueba'})}); assert.equal((await api('empleados/4')).estado,'inactivo'); assert.equal((await api('empleados/4')).roles[0].vigente,false); await api('empleados/4/reactivar',{method:'POST'}); assert.equal((await api('empleados/4')).roles[0].vigente,false); ok('Reactivar no restaura vigencias cerradas.');
+  const gerente = demo.crearApiDemo('gerente'); await assert.rejects(()=>gerente('roles',{method:'POST',body:'{}'})); assert.equal((await gerente('empleados')).items.length,6); ok('Gerente consulta personal sin poder modificar roles.');
+  await api('roles/3/permisos',{method:'PUT',body:JSON.stringify({permisos:['clientes.leer']})}); assert.equal(demo.actorDePerfil(estadoDemo,'vendedor').permisos.join(),'clientes.leer'); ok('Cambiar los permisos de un rol cambia el acceso de su perfil.');
+  const otraInstancia = demo.crearApiDemo('admin'); assert.ok((await otraInstancia('roles')).some(r=>r.nombre==='supervisor')); ok('Cambios de demostracion compartidos sin llamadas a Render.');
   const registroRequest = () => new Request('http://localhost:3000/api/cuentas/registro',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   const registroContext = {params:Promise.resolve({accion:'registro'})};
   const fetchAnterior = sandbox.fetch; let intentosRegistro = 0;

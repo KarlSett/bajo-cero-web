@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef,useState,type KeyboardEvent } from "react";
-import { productos,moneda } from "./datos";
+import { useCatalogo } from "./catalogo";
+import { productos as oficiales, moneda } from "./datos";
 import { useTienda } from "./interacciones";
 import Icono from "./icono";
 import styles from "./tienda.module.css";
@@ -17,10 +18,11 @@ const sabores = [
   {id:"pulpa-maracuya",nombre:"Maracuyá",color:"#bf9d55",ancho:248,alto:136},
 ];
 export default function Pulpas() {
+  const { productos }=useCatalogo();
   const [indice,setIndice]=useState(0);
   const { abrirProducto,agregar,ultimoAgregado }=useTienda();
   const botones=useRef<(HTMLButtonElement|null)[]>([]);
-  const sabor=sabores[indice]; const producto=productos.find(p=>p.id===sabor.id)!;
+  const sabor=sabores[indice]; const producto=(productos.find(p=>p.id===sabor.id) ?? oficiales.find(p=>p.id===sabor.id))!;
   function teclado(e:KeyboardEvent<HTMLButtonElement>) {
     let siguiente=indice;
     if(e.key==="ArrowRight")siguiente=(indice+1)%sabores.length;

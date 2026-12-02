@@ -74,3 +74,18 @@ body :focus-visible { outline: 3px solid #31a9d7; outline-offset: 3px; }
 .cambiar-tema[data-compacto] .icono-tema { width:.8rem; height:.8rem; }
 @media(max-width:1100px) { .cambiar-tema[data-compacto] { width:35px; height:35px; padding:0; justify-content:center; }.cambiar-tema[data-compacto] .tema-claro,.cambiar-tema[data-compacto] .tema-oscuro { display:none; } }
 @media(prefers-reduced-motion:reduce) { .cambiar-tema[data-compacto] { transition:none; }.cambiar-tema[data-compacto]:hover { transform:none; } }
+
+/* Al imprimir, solo sale el comprobante o reporte abierto. */
+@media print {
+  @page { margin: 12mm; }
+  html:root[data-tema]:has([data-imprimir]) { color-scheme: light; background: #fff; --fondo: #fff; --exito-texto: #165b3e; --superficie: #fff; --suave: #f2f8fc; --texto: #142a41; --secundario: #435e74; --borde: #ccdce8; }
+  body:has([data-imprimir]) { background: #fff; overflow: visible !important; }
+  body:has([data-imprimir]) :not(:has([data-imprimir]), [data-imprimir], [data-imprimir] *) { display: none !important; }
+  body:has([data-imprimir]) :has([data-imprimir]) { position: static !important; display: block !important; width: auto !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; }
+  [data-imprimir] { border: 0 !important; padding: 0 !important; }
+  dialog::backdrop { display: none !important; }
+  [data-imprimir] div:has(> table) { overflow: visible !important; }
+  [data-imprimir] table { font-size: 9px !important; white-space: normal !important; }
+  [data-imprimir] :is(th, td) { padding: 5px 6px !important; }
+  [data-imprimir] :is(tr, li) { break-inside: avoid; }
+}

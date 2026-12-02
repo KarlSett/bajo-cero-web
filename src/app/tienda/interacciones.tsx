@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useCarrito } from "./carrito";
-import { productos, type Producto } from "./datos";
+import { useCatalogo } from "./catalogo";
+import type { Producto } from "./datos";
 
 type Vista = { tipo: "carrito" } | { tipo: "producto"; id: string } | null;
 type Contexto = {
@@ -14,6 +15,7 @@ const Interacciones = createContext<Contexto | null>(null);
 
 export function TiendaProvider({ children }: { children: ReactNode }) {
   const carrito = useCarrito();
+  const { productos, stock } = useCatalogo();
   const [vista, setVista] = useState<Vista>(null);
   const [ultimoAgregado, setUltimoAgregado] = useState("");
   const [aviso, setAviso] = useState("");
@@ -21,7 +23,8 @@ export function TiendaProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => { if (reloj.current) clearTimeout(reloj.current); }, []);
   function agregar(producto: Producto, cantidad: number) {
     if (!carrito.agregar(producto.id, cantidad)) {
-      setAviso("No se pudo agregar el producto. Revisa la cantidad y permite el almacenamiento de este sitio.");
+      const limite = stock(producto.id);
+      setAviso(limite !== null ? `Solo hay ${limite} disponibles. Revisa también lo que ya tienes en el carrito.` : "No se pudo agregar el producto. Revisa la cantidad y permite el almacenamiento de este sitio.");
       return false;
     }
     if (reloj.current) clearTimeout(reloj.current);

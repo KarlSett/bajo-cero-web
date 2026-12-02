@@ -12,7 +12,8 @@ La web anterior de `D:\Bajo Cero Web.zip` se adaptó a este proyecto. Los logos,
 - `/login`: cuenta del cliente; `/login?tipo=empleado`: cuenta del personal. Las credenciales se envían a la API de Render. El backend determina los permisos; el usuario no elige un rol.
 - `/panel`: panel con logo y fuentes de la tienda, modos claro/oscuro, consulta paginada de empleados, alta, desactivación/reactivación y vigencias. Incluye creación/edición de roles y selección de permisos. Las acciones se envían a Render mediante un proxy limitado al contrato de personal.
 - `/cuenta`, `/compras` y `/pedidos`: datos del cliente recibidos al iniciar sesión e historiales propios consultados en Render.
-- `/panel/demo`: las mismas pantallas de empleados y roles con un adaptador local. Datos ficticios persistidos en sessionStorage; no consulta ni modifica Render.
+- `/demo`: prueba completa con datos ficticios. Permite comprar como cliente y seguir el pedido.
+- `/panel/demo`: panel completo con seis roles. Comparte los datos con `/demo` en `localStorage` y no usa Render.
 - `/auth/login` y `/auth/registro`: compatibilidad con los accesos de la web anterior.
 
 La portada conserva el video original de la web anterior (`public/tienda/portada.mp4`), con reproducción en silencio, bucle y control de pausa. El explorador interactivo permite alternar agua, saborizadas, hielo y pulpas; también admite flechas, Inicio y Fin desde el teclado. Las entradas al recorrer la página y el movimiento con el puntero respetan la preferencia de movimiento reducido. En ese caso el video queda en pausa y se muestra su imagen de portada.
@@ -41,7 +42,7 @@ La aplicación guarda la identidad mínima en una cookie HttpOnly cifrada y aute
 
 El catálogo público utiliza 24 presentaciones y precios transcritos del PDF oficial de Bajo Cero suministrado por el usuario. Las fotografías y el logo se extrajeron del documento, conservando su aspecto; están en `public/catalogo-oficial`, junto a una copia del PDF. `src/app/tienda/datos.ts` conserva la página fuente de cada producto. Las recargas y los envases nuevos se distinguen en el precio y la descripción. El precio de cada pulpa es Bs 8, excepto maracuyá, Bs 9, según el documento.
 
-El catálogo no consulta existencias ni sincroniza cambios con el catálogo de demostración del panel. Los pedidos nuevos, cobros, envío y descuentos por volumen quedan pendientes de sus endpoints; checkout muestra esta condición y no simula una confirmación. El historial sí consulta los pedidos existentes de la cuenta autenticada. La vigencia de los precios del PDF requiere confirmación comercial.
+En modo normal, el catálogo muestra los precios oficiales y no consulta existencias ni crea pedidos. En modo demostración muestra stock y promociones ficticios y permite completar el pedido, sin enviarlo ni cobrarlo. Los endpoints pendientes están en [docs/ENTREGA-BACKEND.md](docs/ENTREGA-BACKEND.md).
 
 Validación: compilación de producción, ESLint, respuestas HTTP de las rutas y pruebas locales con API simulada para destinos por tipo de cuenta, rechazo de respuestas inválidas, cierre de sesión y persistencia del carrito. El ingreso con credenciales reales y el registro de empleados necesitan validación con una cuenta autorizada del equipo; no se crearon registros de prueba en la API.
 
@@ -84,7 +85,7 @@ Sube la base a main. Crea una rama por ticket, por ejemplo feat/pb-41-registro-e
 
 ## Demo de PB-39 y conexión con la tienda
 
-La demo se abre desde el enlace explícito de demostración en el login del personal o directamente en /panel/demo. Su selector cambia entre Administrador, Gerente y Vendedor. Permite ensayar alta, cambios de estado y configuración de roles usando las mismas pantallas del panel real. El adaptador no guarda contraseñas. La etiqueta de simulación permanece visible. El catálogo y los clientes de prueba de la compañera se conservan separados de los datos reales.
+Abre `/demo` para comprar como cliente o `/panel/demo` para usar el panel. Los roles son Administrador, Gerente, Vendedor, Almacenero, Producción y Reparto. El menú y las acciones usan los permisos de «Roles y permisos». «Reiniciar datos» borra solo la demostración de este navegador. Las reglas están en `src/negocio/` y se prueban con `npm.cmd run test:negocio`.
 
 La landing y el catálogo son públicos. El carrito se conserva al iniciar sesión. Tras autenticar al cliente se abre la landing o se vuelve a checkout si venía de allí. La navegación ofrece Carrito, Historial de compras, Mis pedidos y Mis datos. Checkout exige cuenta cliente. El autorregistro ofrece volver al login; el acceso depende del estado de la cuenta en el backend.
 

@@ -1,38 +1,111 @@
 "use client";
-import { useMemo } from "react";
-import Link from "next/link";
-import Marca from "../../tienda/marca";
-import { textoTienda, titulosTienda } from "../../tienda/fuentes";
-import Tema from "../../ui/tema";
-import CuentasEmpleados from "../cuentas-empleados";
-import RolesPermisos from "../roles-permisos";
-import AltaEmpleado from "../alta-empleado";
-import { AccesoApi } from "../acceso-api";
-import useConsulta from "../use-consulta";
+import { useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import type { Rol } from "@/lib/personal";
-import { crearApiDemo, perfilesDemo } from "./simulacion";
-import Icono from "./icono";
-import Catalogo from "./catalogo";
-import Clientes from "./clientes";
-import s from "../centro.module.css";
+import { reiniciarDemo } from "@/negocio/almacen";
+import { alertasActivas } from "@/negocio/alertas";
+import { AccesoApi } from "../acceso-api";
+import AltaEmpleado from "../alta-empleado";
+import base from "../centro.module.css";
+import CuentasEmpleados from "../cuentas-empleados";
+import Link from "../enlace-panel";
+import Clientes from "../gestion/clientes";
+import { Compras, Insumos, Proveedores } from "../gestion/compras";
+import { NegocioProvider, useEstadoDemo } from "../gestion/contexto";
+import { Alertas, Auditoria, Inicio, Reportes } from "../gestion/control";
+import Inventario from "../gestion/inventario";
+import MarcoPanel, { gruposPermitidos } from "../gestion/marco-panel";
+import { gruposDemo } from "../gestion/modulos";
+import Pedidos from "../gestion/pedidos";
+import Prestamos from "../gestion/prestamos";
+import Produccion from "../gestion/produccion";
+import Productos from "../gestion/productos";
+import Promociones from "../gestion/promociones";
+import Reparto from "../gestion/reparto";
+import { Boton, Confirmar } from "../gestion/ui";
+import Vehiculos from "../gestion/vehiculos";
+import VentaLocal from "../gestion/venta-local";
+import Ventas from "../gestion/ventas";
+import Zonas from "../gestion/zonas";
+import Loading from "../loading";
+import RolesPermisos from "../roles-permisos";
+import useConsulta from "../use-consulta";
+import { actorDePerfil, crearApiDemo, nombreRol, perfilesDemo, type PerfilDemo } from "./simulacion";
+import s from "../gestion/gestion.module.css";
 
-const modulos = [
-  { id: "catalogo", titulo: "Catálogo", permiso: "catalogo.demo", detalle: "Productos de prueba para la tienda." },
-  { id: "clientes", titulo: "Clientes", permiso: "clientes.leer", detalle: "Nuestro directorio de clientes." },
-  { id: "historial", titulo: "Historial", permiso: "clientes.historial.leer", detalle: "Compras y pedidos de clientes." },
-  { id: "empleados", titulo: "Empleados", permiso: "empleados.leer", detalle: "Personas, cuentas y acceso al sistema." },
-  { id: "roles", titulo: "Roles y permisos", permiso: "roles.leer", detalle: "Cada responsabilidad, con su acceso." },
-];
-export default function VistaDemo({ perfil, vista, alta }: { perfil: keyof typeof perfilesDemo; vista: string; alta: boolean }) {
+type Props = { perfil: PerfilDemo; vista: string; alta: boolean };
+
+export default function VistaDemo({ perfil, vista, alta }: Props) {
+  const router = useRouter();
+  const estado = useEstadoDemo();
   const api = useMemo(() => crearApiDemo(perfil), [perfil]);
-  const { nombre, permisos } = perfilesDemo[perfil];
-  const visibles = modulos.filter(m => permisos.includes(m.permiso));
-  const seccion = visibles.find(m => m.id === vista);
+  const actor = useMemo(() => estado && actorDePerfil(estado, perfil), [estado, perfil]);
+  const [reiniciar, setReiniciar] = useState(false);
+  if (!estado || !actor) return <Loading />;
+
+  const grupos = gruposPermitidos(gruposDemo, actor.permisos);
+  const modulo = grupos.flatMap(g => g.modulos).find(m => m.id === vista);
   const enlace = (id: string) => `/panel/demo?perfil=${perfil}&vista=${id}`;
   const inicio = vista === "inicio";
-  return <AccesoApi value={api}><div className={`${s.panel} ${textoTienda.variable} ${titulosTienda.variable}`}><aside className={s.sidebar}><Link href={enlace("inicio")} className={s.logo} aria-label="Bajo Cero, inicio de demostración"><Marca tono="claro" /></Link><small>ESPACIO DEL EQUIPO</small><nav aria-label="Menú de demostración"><Link className={s.navLink} href={enlace("inicio")} aria-current={inicio ? "page" : undefined}><Icono nombre="inicio" />Inicio<span>↗</span></Link>{visibles.map(m => <Link key={m.id} className={s.navLink} href={enlace(m.id)} aria-current={vista === m.id ? "page" : undefined}><Icono nombre={m.id} />{m.titulo}<span>↗</span></Link>)}</nav><div className={s.perfil}><span className={s.avatar}>{nombre.slice(0, 2).toUpperCase()}</span><div><strong>{nombre}</strong><small>Perfil de prueba</small></div></div><Link className={s.navLink} href="/login?tipo=empleado">Acceder con cuenta real ↗</Link></aside><main className={s.main}><div className={s.topbar}><span>BAJO CERO / {seccion?.titulo || "Inicio"}</span><div><Link href="/">Ver la tienda ↗</Link><Tema compacto /></div></div><div className={s.demo}><strong>Demostración local.</strong> Datos ficticios, sin conexión a Render. Los cambios se conservan en esta pestaña.{Object.entries(perfilesDemo).map(([id, p]) => <Link key={id} href={`/panel/demo?perfil=${id}`} aria-current={id === perfil ? "page" : undefined}>{p.nombre}</Link>)}</div><header className={s.header}><div><p className={s.etiqueta}>GESTIÓN QUE FLUYE</p><h1>{inicio ? "Hola, equipo." : seccion?.titulo || "Vista sin acceso"}</h1><p>{inicio ? "Todo empieza con un buen equipo. Este es tu espacio para organizarlo." : seccion?.detalle || "Este perfil de prueba no tiene permiso para abrir esta sección."}</p></div><span className={s.badge}>{nombre}</span></header>{inicio ? <><section className={s.hero}><p className={s.etiqueta}>DE CHUQUISACA, PARA TU MESA.</p><h2>Cuidamos el agua.<br />Y a quienes la hacen llegar.</h2><p>Un equipo organizado, una mejor experiencia para nuestros clientes.</p></section><div className={s.cards}>{visibles.map(m => <Link key={m.id} href={enlace(m.id)} className={s.card}><span><Icono nombre={m.id} /><span>↗</span></span><h3>{m.titulo}</h3><p>{m.detalle}</p></Link>)}</div><section className={s.surface}><h2>Tu lugar en el equipo.</h2><p>Perfil de prueba: {nombre}. Cambia de perfil para comprobar qué secciones están disponibles.</p><div className={s.actions}>{permisos.map(p => <span className={s.badge} key={p}>{p}</span>)}</div></section></> : !seccion ? <section className={s.surface}><h2>Esta sección necesita otro permiso.</h2><Link href={enlace("inicio")} className={s.secondary}>Volver al inicio</Link></section> : seccion.id === "empleados" ? alta && permisos.includes("empleados.crear") ? <AltaDemo volver={enlace("empleados")} /> : <CuentasEmpleados key={perfil} permisos={permisos} propioId={1} rutaAlta={`${enlace("empleados")}&alta=1`} /> : seccion.id === "roles" ? <RolesPermisos permisosUsuario={permisos} /> : <section className={s.surface}>{seccion.id === "catalogo" ? <Catalogo /> : seccion.id === "clientes" ? <Clientes /> : <><h2>Historial de ejemplo</h2><p>Pedido DEMO-01 · Entregado · Bs 45,00</p><p>Pedido DEMO-02 · Pendiente · Bs 30,00</p><p>Registros ficticios para demostrar el acceso del perfil vendedor.</p></>}</section>}</main></div></AccesoApi>;
+  const avisos = {
+    pedidos: estado.pedidos.filter(p => p.estado === "confirmado").length,
+    ventas: estado.pagos.filter(p => p.estado === "pendiente").length,
+    alertas: alertasActivas(estado).filter(a => a.urgente).length,
+  };
+  const vistas: Record<string, () => ReactNode> = {
+    "venta-local": () => <VentaLocal />, pedidos: () => <Pedidos />, ventas: () => <Ventas />, clientes: () => <Clientes />,
+    promociones: () => <Promociones />, prestamos: () => <Prestamos />, productos: () => <Productos />, inventario: () => <Inventario />,
+    produccion: () => <Produccion />, compras: () => <Compras />, insumos: () => <Insumos />, proveedores: () => <Proveedores />,
+    reparto: () => <Reparto />, vehiculos: () => <Vehiculos />, zonas: () => <Zonas />,
+    alertas: () => <Alertas enlace={enlace} />, reportes: () => <Reportes />, auditoria: () => <Auditoria />,
+    roles: () => <RolesPermisos permisosUsuario={actor.permisos} />,
+    empleados: () => (alta && actor.permisos.includes("empleados.crear")
+      ? <AltaDemo volver={enlace("empleados")} />
+      : <CuentasEmpleados permisos={actor.permisos} propioId={actor.id} rutaAlta={`${enlace("empleados")}&alta=1`} />),
+  };
+
+  return (
+    <AccesoApi value={api}>
+      <NegocioProvider estado={estado} actor={actor}>
+        <MarcoPanel
+          grupos={grupos} vista={vista} enlace={enlace} avisos={avisos} tienda="/demo"
+          titulo={inicio ? "Inicio" : modulo?.titulo ?? "Sección sin acceso"}
+          detalle={inicio ? "Lo importante de hoy, en un solo lugar." : modulo?.detalle ?? "Este rol no puede abrir esta sección."}
+          persona={actor.nombre} rol={nombreRol(perfilesDemo[perfil])}
+          cabecera={(
+            <div className={s.barraDemo}>
+              <span>Estás viendo el panel con el rol que elijas.</span>
+              <label>Ver como
+                <select value={perfil} onChange={e => router.push(`/panel/demo?perfil=${e.target.value}&vista=inicio`)}>
+                  {Object.entries(perfilesDemo).map(([id, rol]) => <option key={id} value={id}>{nombreRol(rol)}</option>)}
+                </select>
+              </label>
+              <Boton onClick={() => setReiniciar(true)}>Reiniciar datos</Boton>
+            </div>
+          )}
+          pie={<Link className={base.navLink} href="/login?tipo=empleado">Entrar con una cuenta real</Link>}
+        >
+          {inicio ? <Inicio grupos={grupos} enlace={enlace} /> : modulo ? vistas[modulo.id]() : (
+            <section className={base.surface}><p>Pide acceso a una persona administradora o prueba con otro rol.</p><Link className={base.secondary} href={enlace("inicio")}>Volver al inicio</Link></section>
+          )}
+        </MarcoPanel>
+        {reiniciar && <Confirmar titulo="Reiniciar los datos" boton="Borrar y empezar de nuevo" peligro cerrar={() => setReiniciar(false)}
+          detalle="Se borrarán los pedidos, ventas y cambios guardados en este navegador y se cargarán los datos iniciales."
+          aceptar={async () => reiniciarDemo()} />}
+      </NegocioProvider>
+    </AccesoApi>
+  );
 }
+
 function AltaDemo({ volver }: { volver: string }) {
   const { datos, error, cargando } = useConsulta<Rol[]>("roles", []);
-  return <section className={s.surface}><Link href={volver} className={s.secondary}>← Volver a empleados</Link><h2 style={{ marginTop: 24 }}>Registrar empleado de prueba</h2>{error && <p className={s.error} role="alert">{error}</p>}{cargando ? <div className={s.loading}>Cargando roles…</div> : <AltaEmpleado roles={datos.filter(r => r.estado === "activo").map(r => ({ id: r.rolId, nombre: r.nombre }))} />}</section>;
+  return (
+    <section className={base.surface}>
+      <Link href={volver} className={base.secondary}>← Volver a empleados</Link>
+      <h2 className={s.tituloAlta}>Registrar empleado</h2>
+      <p className={base.notice}>Esta versión no guarda contraseñas. No escribas una contraseña real.</p>
+      {error && <p className={base.error} role="alert">{error}</p>}
+      {cargando ? <div className={base.loading}>Cargando roles…</div> : <AltaEmpleado roles={datos.filter(r => r.estado === "activo").map(r => ({ id: r.rolId, nombre: r.nombre }))} />}
+    </section>
+  );
 }

@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:sprints": "node scripts/verificar-sprints.cjs"
+    "test:sprints": "node scripts/verificar-sprints.cjs",
+    "test:negocio": "node scripts/verificar-negocio.cjs"
   },
   "dependencies": {
     "next": "^16.0.0",

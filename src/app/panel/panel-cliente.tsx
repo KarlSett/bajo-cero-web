@@ -5,25 +5,28 @@ import type { Sesion } from "@/lib/sesion";
 import { apiPersonal, type Rol } from "@/lib/personal";
 import { crearCachePanel } from "@/lib/cache-panel";
 import Link from "./enlace-panel";
-import Marca from "../tienda/marca";
-import { textoTienda, titulosTienda } from "../tienda/fuentes";
 import Salir from "../tienda/salir";
-import Tema from "../ui/tema";
 import Icono from "./demo/icono";
 import AltaEmpleado from "./alta-empleado";
 import CuentasEmpleados from "./cuentas-empleados";
 import RolesPermisos from "./roles-permisos";
 import Directorio from "./directorio";
+import MarcoPanel, { gruposPermitidos, type Grupo } from "./gestion/marco-panel";
 import { AccesoApi } from "./acceso-api";
 import useConsulta from "./use-consulta";
 import s from "./centro.module.css";
 
-const modulos = [
-  { id: "clientes", titulo: "Clientes", permiso: "clientes.leer", detalle: "Los clientes que confían en nosotros." },
-  { id: "historial", titulo: "Historial", permiso: "clientes.historial.leer", detalle: "Compras y pedidos de cada cliente." },
-  { id: "empleados", titulo: "Empleados", permiso: "empleados.leer", detalle: "Personas, cuentas y acceso al sistema." },
-  { id: "roles", titulo: "Roles y permisos", permiso: "roles.leer", detalle: "Cada responsabilidad, con su acceso." },
+const grupos: Grupo[] = [
+  { nombre: "Clientes", modulos: [
+    { id: "clientes", titulo: "Clientes", permiso: "clientes.leer", detalle: "Consulta los datos de los clientes." },
+    { id: "historial", titulo: "Historial", permiso: "clientes.historial.leer", detalle: "Revisa las compras y los pedidos de cada cliente." },
+  ] },
+  { nombre: "Equipo", modulos: [
+    { id: "empleados", titulo: "Empleados", permiso: "empleados.leer", detalle: "Administra las cuentas y los roles del equipo." },
+    { id: "roles", titulo: "Roles y permisos", permiso: "roles.leer", detalle: "Elige qué puede hacer cada rol." },
+  ] },
 ];
+const enlace = (vista: string) => (vista === "inicio" ? "/panel" : `/panel?vista=${vista}`);
 
 type Props = { sesionInicial: Sesion; errorInicial: string };
 export default function PanelCliente(props: Props) {
@@ -53,17 +56,63 @@ function PanelNavegable({ sesionInicial, errorInicial }: Props) {
     }).catch(e => { if (!control.signal.aborted) setErrorSesion(e instanceof Error ? e.message : "No se pudo verificar el acceso."); });
     return () => control.abort();
   }, [query, router]);
-  const visibles = errorSesion ? [] : modulos.filter(m => sesion.permisos.includes(m.permiso));
-  const seccion = visibles.find(m => m.id === vista);
+  const visibles = errorSesion ? [] : gruposPermitidos(grupos, sesion.permisos);
+  const seccion = visibles.flatMap(g => g.modulos).find(m => m.id === vista);
   const inicio = !vista || vista === "inicio";
   const mostrarAlta = seccion?.id === "empleados" && alta === "1" && sesion.permisos.includes("empleados.crear");
-  return <div className={`${s.panel} ${textoTienda.variable} ${titulosTienda.variable}`}>
-    <aside className={s.sidebar}><Link href="/panel" className={s.logo} aria-label="Bajo Cero, inicio del panel"><Marca tono="claro" /></Link><small>ESPACIO DEL EQUIPO</small><nav aria-label="Menú del personal"><Link className={s.navLink} href="/panel" aria-current={inicio ? "page" : undefined}><Icono nombre="inicio" /> Inicio <span>↗</span></Link>{visibles.map(m => <Link className={s.navLink} key={m.id} href={`/panel?vista=${m.id}`} aria-current={vista === m.id ? "page" : undefined}><Icono nombre={m.id} />{m.titulo}<span>↗</span></Link>)}<Link className={s.navLink} href="/catalogo"><Icono nombre="catalogo" />Catálogo público<span>↗</span></Link></nav><div className={s.perfil}><span className={s.avatar}>{sesion.nombre.slice(0,2).toUpperCase()}</span><div><strong>{sesion.nombre}</strong><small>{sesion.roles.join(" · ") || "Personal"}</small></div></div><Salir /></aside>
-    <main className={s.main}><div className={s.topbar}><span>BAJO CERO / {inicio ? "Inicio" : seccion?.titulo || "Acceso"}</span><div><Link href="/">Ver la tienda ↗</Link><Tema compacto /></div></div><header className={s.header}><div><p className={s.etiqueta}>GESTIÓN QUE FLUYE</p><h1>{inicio ? `Hola, ${sesion.nombre.split(" ")[0]}.` : mostrarAlta ? "Un nuevo integrante." : seccion?.titulo || "Vista sin acceso"}</h1><p>{inicio ? "Todo empieza con un buen equipo. Este es tu espacio para organizarlo." : seccion?.detalle || "Esta sección no está habilitada para tu cuenta."}</p></div><span className={s.badge}>{sesion.roles.join(" · ") || "Personal"}</span></header>
-    {errorSesion && <p role="alert" className={s.error}>{errorSesion} <button className={s.secondary} onClick={() => window.location.reload()}>Volver a intentar</button></p>}
-    {inicio ? <><section className={s.hero}><p className={s.etiqueta}>DE CHUQUISACA, PARA TU MESA.</p><h2>Cuidamos el agua.<br />Y a quienes la hacen llegar.</h2><p>Accede a las herramientas disponibles para tu cuenta. Un equipo organizado, una mejor experiencia para nuestros clientes.</p></section><div className={s.cards}>{visibles.map(m => <Link className={s.card} href={`/panel?vista=${m.id}`} key={m.id}><span><Icono nombre={m.id} /><span>↗</span></span><h3>{m.titulo}</h3><p>{m.detalle}</p></Link>)}</div><section className={s.surface}><div className={s.row}><div><p className={s.etiqueta}>TU CUENTA</p><h2>Tu lugar en el equipo.</h2></div><span className={s.badge} data-activo={true}>Sesión iniciada</span></div><p>{sesion.nombre} · {sesion.usuario}</p><p>{sesion.roles.join(" · ") || "Sin roles vigentes"}</p><details><summary>Consultar mis permisos ({sesion.permisos.length})</summary><div className={s.actions}>{sesion.permisos.map(p => <p className={s.badge} key={p}>{p}</p>)}</div></details></section></> : seccion ? seccion.id === "empleados" ? mostrarAlta ? <section className={s.surface}><Link href="/panel?vista=empleados" className={s.secondary}>← Volver a empleados</Link><h2 style={{ marginTop: 24 }}>Registrar empleado</h2><RegistrarEmpleado /></section> : <CuentasEmpleados permisos={sesion.permisos} propioId={sesion.id} /> : seccion.id === "roles" ? <RolesPermisos permisosUsuario={sesion.permisos} /> : <Directorio historial={seccion.id === "historial"} /> : <section className={s.surface}><p>Tu cuenta no tiene acceso a esta sección.</p><Link href="/panel" className={s.secondary}>Volver al inicio</Link></section>}
-    </main>
-  </div>;
+  const rol = sesion.roles.join(" · ") || "Personal";
+  const titulo = inicio ? "Inicio" : mostrarAlta ? "Registrar empleado" : seccion?.titulo ?? "Sección sin acceso";
+  return (
+    <MarcoPanel
+      grupos={visibles} vista={vista ?? "inicio"} enlace={enlace} titulo={titulo} persona={sesion.nombre} rol={rol}
+      detalle={inicio ? "Las secciones disponibles para tu cuenta." : seccion?.detalle ?? "Esta sección no está habilitada para tu cuenta."}
+      pie={<Salir />}
+    >
+      {errorSesion && (
+        <p role="alert" className={s.error}>{errorSesion} <button className={s.secondary} onClick={() => window.location.reload()}>Volver a intentar</button></p>
+      )}
+      {inicio && <InicioReal sesion={sesion} grupos={visibles} />}
+      {!inicio && !seccion && (
+        <section className={s.surface}><p>Tu cuenta no tiene acceso a esta sección.</p><Link href="/panel" className={s.secondary}>Volver al inicio</Link></section>
+      )}
+      {seccion?.id === "empleados" && !mostrarAlta && <CuentasEmpleados permisos={sesion.permisos} propioId={sesion.id} />}
+      {mostrarAlta && (
+        <section className={s.surface}><Link href="/panel?vista=empleados" className={s.secondary}>← Volver a empleados</Link><RegistrarEmpleado /></section>
+      )}
+      {seccion?.id === "roles" && <RolesPermisos permisosUsuario={sesion.permisos} />}
+      {(seccion?.id === "clientes" || seccion?.id === "historial") && <Directorio key={seccion.id} historial={seccion.id === "historial"} />}
+    </MarcoPanel>
+  );
+}
+
+function InicioReal({ sesion, grupos: visibles }: { sesion: Sesion; grupos: Grupo[] }) {
+  return (
+    <>
+      <section className={s.hero}>
+        <p className={s.etiqueta}>Tu espacio de trabajo</p>
+        <h2>Hola, {sesion.nombre.split(" ")[0]}.</h2>
+        <p>Elige una sección para empezar. Solo ves lo que tu rol puede usar.</p>
+      </section>
+      <div className={s.cards}>
+        {visibles.flatMap(g => g.modulos).map(m => (
+          <Link className={s.card} href={enlace(m.id)} key={m.id}><span><Icono nombre={m.id} /><span>↗</span></span><h3>{m.titulo}</h3><p>{m.detalle}</p></Link>
+        ))}
+      </div>
+      <section className={s.surface}>
+        <div className={s.row}><h2>Tu cuenta</h2><span className={s.badge} data-activo>Sesión iniciada</span></div>
+        <p>{sesion.nombre} · {sesion.usuario} · {sesion.roles.join(" · ") || "Sin roles vigentes"}</p>
+        <details>
+          <summary>Ver mis permisos ({sesion.permisos.length})</summary>
+          <div className={s.actions}>{sesion.permisos.map(p => <span className={s.badge} key={p}>{p}</span>)}</div>
+        </details>
+      </section>
+      <section className={s.surface}>
+        <h2>Conoce el panel completo</h2>
+        <p>Ventas, inventario, producción y reparto están listos para probar con datos ficticios. Se conectarán aquí cuando el backend esté terminado.</p>
+        <Link className={s.secondary} href="/panel/demo">Abrir la demostración</Link>
+      </section>
+    </>
+  );
 }
 
 function RegistrarEmpleado() {
