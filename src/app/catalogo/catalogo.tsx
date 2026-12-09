@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCatalogo } from "../tienda/catalogo";
 import { categorias, moneda, type Producto } from "../tienda/datos";
@@ -37,7 +38,20 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 
 /* ---------- Página ---------- */
 
-export default function CatalogoPublico({ categoriaInicial, productoInicial = "" }: { categoriaInicial: string; productoInicial?: string }) {
+export default function CatalogoPublico() {
+  const params = useSearchParams();
+  const categoriaInicial = params.get("categoria") || "Todos";
+  const productoInicial = params.get("producto") || "";
+  return (
+    <CatalogoContenido
+      key={`${categoriaInicial}-${productoInicial}`}
+      categoriaInicial={categoriaInicial}
+      productoInicial={productoInicial}
+    />
+  );
+}
+
+function CatalogoContenido({ categoriaInicial, productoInicial = "" }: { categoriaInicial: string; productoInicial?: string }) {
   const { productos, promociones, stock, demo, cargando, error, usandoRespaldo, recargar } = useCatalogo();
   const { abrirProducto } = useTienda();
   const categoriasDisponibles = demo || usandoRespaldo
@@ -239,7 +253,7 @@ function Tarjeta({ producto: p }: { producto: Producto }) {
   return (
     <article className={s.tarjeta}>
       <button type="button" className={s.foto} data-categoria={p.categoria} onClick={() => abrirProducto(p.id)} aria-label={`Ver detalles de ${p.nombre}`}>
-        <Image src={p.imagen} alt="" fill unoptimized={p.imagen.startsWith("data:") || p.imagen.startsWith("http")} sizes="(max-width: 640px) 45vw, (max-width: 1100px) 30vw, 240px" quality={85} />
+        <Image src={p.imagen} alt={`${p.nombre} — ${p.presentacion}`} fill unoptimized={p.imagen.startsWith("data:") || p.imagen.startsWith("http")} sizes="(max-width: 640px) 45vw, (max-width: 1100px) 30vw, 240px" quality={85} />
         {etiqueta && <span className={s.etiqueta} data-oferta={oferta || undefined}>{etiqueta}</span>}
       </button>
       <div className={s.datos}>

@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import type { Rol } from "@/lib/personal";
 import { reiniciarDemo } from "@/negocio/almacen";
 import { alertasActivas } from "@/negocio/alertas";
@@ -33,10 +33,12 @@ import useConsulta from "../use-consulta";
 import { actorDePerfil, crearApiDemo, nombreRol, perfilesDemo, type PerfilDemo } from "./simulacion";
 import s from "../gestion/gestion.module.css";
 
-type Props = { perfil: PerfilDemo; vista: string; alta: boolean };
-
-export default function VistaDemo({ perfil, vista, alta }: Props) {
-  const router = useRouter();
+export default function VistaDemo() {
+  const parametros = useSearchParams();
+  const perfilParam = parametros.get("perfil") ?? "";
+  const perfil: PerfilDemo = perfilParam in perfilesDemo ? (perfilParam as PerfilDemo) : "admin";
+  const vista = parametros.get("vista") || "inicio";
+  const alta = parametros.get("alta") === "1";
   const estado = useEstadoDemo();
   const api = useMemo(() => crearApiDemo(perfil), [perfil]);
   const actor = useMemo(() => estado && actorDePerfil(estado, perfil), [estado, perfil]);
@@ -76,7 +78,7 @@ export default function VistaDemo({ perfil, vista, alta }: Props) {
             <div className={s.barraDemo}>
               <span>Estás viendo el panel con el rol que elijas.</span>
               <label>Ver como
-                <select value={perfil} onChange={e => router.push(`/panel/demo?perfil=${e.target.value}&vista=inicio`)}>
+                <select value={perfil} onChange={e => window.history.pushState(null, "", `/panel/demo?perfil=${e.target.value}&vista=inicio`)}>
                   {Object.entries(perfilesDemo).map(([id, rol]) => <option key={id} value={id}>{nombreRol(rol)}</option>)}
                 </select>
               </label>

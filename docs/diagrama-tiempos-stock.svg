@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="720" viewBox="0 0 1400 720">
+  <defs>
+    <marker id="flecha-arriba" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 9 L 5 1 L 9 9 z" fill="#333333" />
+    </marker>
+    <marker id="flecha-abajo" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 1 L 5 9 L 9 1 z" fill="#333333" />
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #222222; }
+    .marco { fill: #ffffff; stroke: #444444; stroke-width: 1.5; }
+    .pestana { fill: #f4f6f8; stroke: #444444; stroke-width: 1.5; }
+    .titulo { font-size: 13px; font-weight: 700; }
+    .carril { fill: #ffffff; stroke: #b8c2cc; stroke-width: 1; }
+    .caja-actor { fill: #f4f6f8; stroke: #667085; stroke-width: 1.2; }
+    .nombre-actor { font-size: 13px; font-weight: 700; text-anchor: middle; }
+    .sub-actor { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .estado-izq { font-size: 11px; fill: #333333; text-anchor: end; }
+    .guia-h { stroke: #d9e0e6; stroke-width: 1; stroke-dasharray: 3,3; }
+    .guia-t { stroke: #e3e8ee; stroke-width: 1; stroke-dasharray: 4,4; }
+    .linea-inv { fill: none; stroke: #8a5a2b; stroke-width: 2.2; stroke-linejoin: miter; }
+    .punto-inv { fill: #8a5a2b; }
+    .espera { stroke: #777777; stroke-width: 1.3; stroke-dasharray: 5,4; }
+    .txt-espera { font-size: 11px; fill: #555555; text-anchor: middle; }
+    .hex-neutro { fill: #f7f9fb; stroke: #555555; stroke-width: 1.2; }
+    .hex-azul { fill: #edf3f8; stroke: #1f4e79; stroke-width: 1.2; }
+    .hex-cafe { fill: #f9f4eb; stroke: #8a5a2b; stroke-width: 1.2; }
+    .hex-verde { fill: #eef7f1; stroke: #2e6f40; stroke-width: 1.2; }
+    .txt-hex { font-size: 11px; fill: #222222; text-anchor: middle; }
+    .txt-hex-sub { font-size: 9.5px; fill: #555555; text-anchor: middle; }
+    .flecha { stroke: #333333; stroke-width: 1.2; fill: none; }
+    .lbl-flecha { font-size: 10.5px; fill: #222222; }
+    .cota { stroke: #555555; stroke-width: 1; fill: none; }
+    .txt-cota { font-size: 10.5px; fill: #444444; text-anchor: middle; }
+    .eje-t { stroke: #222222; stroke-width: 1.5; }
+    .t-marca { font-size: 11px; font-weight: 700; text-anchor: middle; }
+    .t-evento { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .nota { fill: #fffdf0; stroke: #999999; stroke-width: 1; }
+    .nota-titulo { font-size: 11.5px; font-weight: 700; fill: #222222; }
+    .nota-txt { font-size: 11px; fill: #333333; }
+  </style>
+
+  <!-- Marco UML 2.5 -->
+  <rect class="marco" x="16" y="16" width="1368" height="688" />
+  <polygon class="pestana" points="16,16 462,16 462,36 448,48 16,48" />
+  <text class="titulo" x="28" y="37"><tspan font-weight="700">sd</tspan> Módulo de Stock: Producción, Lote FEFO y Salida - Bajo Cero</text>
+
+  <!-- Contenedores de líneas de vida -->
+  <rect class="carril" x="28" y="60" width="1344" height="116" />
+  <rect class="carril" x="28" y="184" width="1344" height="204" />
+  <rect class="carril" x="28" y="396" width="1344" height="104" />
+
+  <!-- Cajas de líneas de vida -->
+  <rect class="caja-actor" x="40" y="92" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="117">:OrdenProducción</text>
+  <text class="sub-actor" x="117" y="135">Consumo y lote</text>
+
+  <rect class="caja-actor" x="40" y="257" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="282">:StockLote</text>
+  <text class="sub-actor" x="117" y="300">Existencias producto</text>
+
+  <rect class="caja-actor" x="40" y="420" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="445">:Insumos / Kardex</text>
+  <text class="sub-actor" x="117" y="463">Movimientos de stock</text>
+
+  <!-- Etiquetas de estados (:StockLote) -->
+  <text class="estado-izq" x="342" y="226">Consumido</text>
+  <text class="estado-izq" x="342" y="272">En vehículo</text>
+  <text class="estado-izq" x="342" y="318">Reservado (FEFO)</text>
+  <text class="estado-izq" x="342" y="364">Disponible</text>
+
+  <!-- Guías horizontales (:StockLote) -->
+  <line class="guia-h" x1="352" y1="222" x2="1366" y2="222" />
+  <line class="guia-h" x1="352" y1="268" x2="1366" y2="268" />
+  <line class="guia-h" x1="352" y1="314" x2="1366" y2="314" />
+  <line class="guia-h" x1="352" y1="360" x2="1366" y2="360" />
+
+  <!-- Guías verticales de tiempo -->
+  <!-- t0=355, t1=525, t2=715, t3=915, t4=1115, t5=1275 -->
+  <line class="guia-t" x1="355" y1="60" x2="355" y2="536" />
+  <line class="guia-t" x1="525" y1="60" x2="525" y2="536" />
+  <line class="guia-t" x1="715" y1="60" x2="715" y2="536" />
+  <line class="guia-t" x1="915" y1="60" x2="915" y2="536" />
+  <line class="guia-t" x1="1115" y1="60" x2="1115" y2="536" />
+  <line class="guia-t" x1="1275" y1="60" x2="1275" y2="536" />
+
+  <!-- Restricciones de duración UML -->
+  <path class="cota" d="M 355,86 L 355,78 L 715,78 L 715,86" />
+  <text class="txt-cota" x="535" y="74">{&#8804; 60 min · ciclo de producción}</text>
+
+  <path class="cota" d="M 715,86 L 715,78 L 1275,78 L 1275,86" />
+  <text class="txt-cota" x="995" y="74">{lote vigente · vencimiento &gt; fecha actual}</text>
+
+  <!-- 1. Línea concisa :OrdenProducción (y=132, h=48 -> 108..156) -->
+  <polygon class="hex-neutro" points="355,132 363,108 517,108 525,132 517,156 363,156" />
+  <text class="txt-hex" x="440" y="129">Planificada</text>
+  <text class="txt-hex-sub" x="440" y="144">(receta prevista)</text>
+
+  <polygon class="hex-cafe" points="525,132 533,108 707,108 715,132 707,156 533,156" />
+  <text class="txt-hex" x="620" y="129">En proceso</text>
+  <text class="txt-hex-sub" x="620" y="144">(consumo insumos)</text>
+
+  <polygon class="hex-verde" points="715,132 723,108 1356,108 1364,132 1356,156 723,156" />
+  <text class="txt-hex" x="815" y="129">Completada</text>
+  <text class="txt-hex-sub" x="815" y="144">(lote aprobado)</text>
+
+  <!-- 2. Línea escalonada :StockLote -->
+  <line class="espera" x1="355" y1="360" x2="715" y2="360" />
+  <text class="txt-espera" x="620" y="353">Sin lote ingresado</text>
+  <polyline class="linea-inv" points="715,360 915,360 915,314 1115,314 1115,268 1275,268 1275,222 1364,222" />
+  <circle class="punto-inv" cx="715" cy="360" r="3" />
+  <circle class="punto-inv" cx="915" cy="314" r="3" />
+  <circle class="punto-inv" cx="1115" cy="268" r="3" />
+  <circle class="punto-inv" cx="1275" cy="222" r="3" />
+  <text x="1195" y="259" font-size="10.5" fill="#665544" font-style="italic" text-anchor="middle">Stock físico sin descontar</text>
+
+  <!-- 3. Línea concisa :Insumos / Kardex (y=448, h=48 -> 424..472) -->
+  <polygon class="hex-neutro" points="355,448 363,424 517,424 525,448 517,472 363,472" />
+  <text class="txt-hex" x="440" y="445">Insumos</text>
+  <text class="txt-hex-sub" x="440" y="460">disponibles</text>
+
+  <polygon class="hex-cafe" points="525,448 533,424 707,424 715,448 707,472 533,472" />
+  <text class="txt-hex" x="620" y="445">Consumo</text>
+  <text class="txt-hex-sub" x="620" y="460">de insumos</text>
+
+  <polygon class="hex-azul" points="715,448 723,424 1107,424 1115,448 1107,472 723,472" />
+  <text class="txt-hex" x="815" y="445">Ingreso de lote</text>
+  <text class="txt-hex-sub" x="815" y="460">(producción)</text>
+
+  <polygon class="hex-azul" points="1115,448 1123,424 1267,424 1275,448 1267,472 1123,472" />
+  <text class="txt-hex" x="1195" y="445">Traslado</text>
+  <text class="txt-hex-sub" x="1195" y="460">(carga ruta)</text>
+
+  <polygon class="hex-verde" points="1275,448 1283,424 1356,424 1364,448 1356,472 1283,472" />
+  <text class="txt-hex" x="1320" y="445">Salida</text>
+  <text class="txt-hex-sub" x="1320" y="460">por venta</text>
+
+  <!-- Flechas de transición entre líneas de vida -->
+  <!-- t1: consumirInsumos() -->
+  <line class="flecha" x1="525" y1="156" x2="525" y2="421" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="532" y="250">consumirInsumos()</text>
+
+  <!-- t2: ingresarLote() -->
+  <line class="flecha" x1="715" y1="156" x2="715" y2="421" marker-end="url(#flecha-abajo)" />
+  <circle cx="715" cy="360" r="3" fill="#333333" />
+  <text class="lbl-flecha" x="722" y="414">ingresarLote()</text>
+
+  <!-- t3: reservarFEFO() -->
+  <line class="flecha" x1="915" y1="222" x2="915" y2="307" marker-end="url(#flecha-abajo)" />
+  <circle cx="915" cy="222" r="2.5" fill="#333333" />
+  <text class="lbl-flecha" x="922" y="250">reservarFEFO()</text>
+
+  <!-- t4: trasladarReserva() -->
+  <line class="flecha" x1="1115" y1="270" x2="1115" y2="421" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="1122" y="414">trasladarReserva()</text>
+
+  <!-- t5: consumirReserva() -->
+  <line class="flecha" x1="1275" y1="224" x2="1275" y2="421" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="1268" y="340" text-anchor="end">consumirReserva()</text>
+
+  <!-- Eje de tiempo -->
+  <line class="eje-t" x1="348" y1="536" x2="1364" y2="536" />
+  <text x="340" y="540" font-size="11.5" font-weight="700" text-anchor="end">Tiempo</text>
+
+  <line class="eje-t" x1="355" y1="531" x2="355" y2="541" />
+  <line class="eje-t" x1="525" y1="531" x2="525" y2="541" />
+  <line class="eje-t" x1="715" y1="531" x2="715" y2="541" />
+  <line class="eje-t" x1="915" y1="531" x2="915" y2="541" />
+  <line class="eje-t" x1="1115" y1="531" x2="1115" y2="541" />
+  <line class="eje-t" x1="1275" y1="531" x2="1275" y2="541" />
+
+  <text class="t-marca" x="355" y="556">t0 (0m)</text>
+  <text class="t-evento" x="355" y="572">Planifica orden</text>
+
+  <text class="t-marca" x="525" y="556">t1 (10m)</text>
+  <text class="t-evento" x="525" y="572">Inicia producción</text>
+
+  <text class="t-marca" x="715" y="556">t2 (60m)</text>
+  <text class="t-evento" x="715" y="572">Completa lote</text>
+
+  <text class="t-marca" x="915" y="556">t3 (90m)</text>
+  <text class="t-evento" x="915" y="572">Reserva FEFO</text>
+
+  <text class="t-marca" x="1115" y="556">t4 (110m)</text>
+  <text class="t-evento" x="1115" y="572">Carga vehículo</text>
+
+  <text class="t-marca" x="1275" y="556">t5 (140m)</text>
+  <text class="t-evento" x="1275" y="572">Confirma venta</text>
+
+  <!-- Nota UML clásica inferior -->
+  <polygon class="nota" points="32,600 1354,600 1368,614 1368,690 32,690" />
+  <polyline fill="none" stroke="#999999" stroke-width="1" points="1354,600 1354,614 1368,614" />
+  <text class="nota-titulo" x="46" y="622">Excepciones del módulo de stock:</text>
+  <text class="nota-txt" x="46" y="644">• Cancelación antes de entregar: liberar() devuelve las unidades de Reservado (FEFO) a Disponible sin registrar devoluciones ficticias.</text>
+  <text class="nota-txt" x="46" y="663">• Lotes vencidos o dañados: se bloquea su reserva y venta; el personal marca unidades como No apta (ajuste/exclusión) y reasigna lotes vigentes.</text>
+</svg>

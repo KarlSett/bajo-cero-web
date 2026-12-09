@@ -166,7 +166,6 @@ export function VehiculosReal({ permisos }: { permisos: string[] }) {
   const enviar = useEnviar();
   const vehQ = useLista<Vehiculo>("logistica/vehiculos", false);
   const repQ = useLista<Repartidor>("logistica/repartidores", false);
-  const empleados = useOpciones<Empleado>("empleados", x => x.empleadoId, x => `${x.nombres} ${x.apellidos}`);
   const [editVeh, setEditVeh] = useState<Vehiculo | "nuevo" | null>(null);
   const [editRep, setEditRep] = useState<Repartidor | "nuevo" | null>(null);
   const [cerrarId, setCerrarId] = useState("");
@@ -299,34 +298,44 @@ export function VehiculosReal({ permisos }: { permisos: string[] }) {
       )}
 
       {editRep && (
-        <Dialogo titulo={editRep === "nuevo" ? "Nuevo repartidor" : "Editar repartidor"} cerrar={() => setEditRep(null)}>
-          <Formulario
-            boton="Guardar repartidor"
-            cancelar={() => setEditRep(null)}
-            guardar={async v => {
-              const body = { empleadoId: Number(v.texto("empleadoId")), licencia: v.texto("licencia"), estado: v.opcion("estado") };
-              if (editRep === "nuevo") {
-                await enviar("POST", "logistica/repartidores", body);
-                setAviso("Repartidor registrado.");
-              } else {
-                await enviar("PUT", `logistica/repartidores/${editRep.repartidorId}`, body);
-                setAviso("Repartidor actualizado.");
-              }
-              setEditRep(null);
-              repQ.recargar();
-            }}
-          >
-            {empleados.length ? (
-              <Lista titulo="Empleado" nombre="empleadoId" valor={editRep === "nuevo" ? "" : editRep.empleadoId} vacia="Elegir" opciones={empleados} />
-            ) : (
-              <Numero titulo="Empleado ID" nombre="empleadoId" valor={editRep === "nuevo" ? 1 : editRep.empleadoId} min={1} />
-            )}
-            <Texto titulo="Licencia" nombre="licencia" valor={editRep === "nuevo" ? "" : editRep.licencia} required />
-            <Lista titulo="Estado" nombre="estado" valor={editRep === "nuevo" ? "activo" : editRep.estado} opciones={activoInactivo} />
-          </Formulario>
-        </Dialogo>
+        <ModalRepartidor
+          editRep={editRep}
+          cerrar={() => setEditRep(null)}
+          listo={m => { setEditRep(null); setAviso(m); repQ.recargar(); }}
+        />
       )}
     </section>
+  );
+}
+
+function ModalRepartidor({ editRep, cerrar, listo }: { editRep: Repartidor | "nuevo"; cerrar: () => void; listo: (m: string) => void }) {
+  const enviar = useEnviar();
+  const empleados = useOpciones<Empleado>("empleados", x => x.empleadoId, x => `${x.nombres} ${x.apellidos}`);
+  return (
+    <Dialogo titulo={editRep === "nuevo" ? "Nuevo repartidor" : "Editar repartidor"} cerrar={cerrar}>
+      <Formulario
+        boton="Guardar repartidor"
+        cancelar={cerrar}
+        guardar={async v => {
+          const body = { empleadoId: Number(v.texto("empleadoId")), licencia: v.texto("licencia"), estado: v.opcion("estado") };
+          if (editRep === "nuevo") {
+            await enviar("POST", "logistica/repartidores", body);
+            listo("Repartidor registrado.");
+          } else {
+            await enviar("PUT", `logistica/repartidores/${editRep.repartidorId}`, body);
+            listo("Repartidor actualizado.");
+          }
+        }}
+      >
+        {empleados.length ? (
+          <Lista titulo="Empleado" nombre="empleadoId" valor={editRep === "nuevo" ? "" : editRep.empleadoId} vacia="Elegir" opciones={empleados} />
+        ) : (
+          <Numero titulo="Empleado ID" nombre="empleadoId" valor={editRep === "nuevo" ? 1 : editRep.empleadoId} min={1} />
+        )}
+        <Texto titulo="Licencia" nombre="licencia" valor={editRep === "nuevo" ? "" : editRep.licencia} required />
+        <Lista titulo="Estado" nombre="estado" valor={editRep === "nuevo" ? "activo" : editRep.estado} opciones={activoInactivo} />
+      </Formulario>
+    </Dialogo>
   );
 }
 

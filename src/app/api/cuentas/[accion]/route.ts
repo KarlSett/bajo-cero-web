@@ -1,11 +1,15 @@
-import { encabezadosApi, guardarSesion, type Sesion } from "@/lib/sesion";
+import { encabezadosApi, guardarSesion, leerSesion, type Sesion } from "@/lib/sesion";
 
 export const maxDuration = 60;
 
 const rutas = {
   login: "/api/auth/login",
   registro: "/api/clientes/autorregistro",
+  recuperar: "/api/auth/recuperar-contrasena",
+  "cambiar-contrasena": "/api/auth/cambiar-contrasena",
 } as const;
+
+type AccionCuenta = keyof typeof rutas;
 
 export async function GET(_request: Request, { params }: { params: Promise<{ accion: string }> }) {
   if ((await params).accion !== "estado") return new Response(null, { status: 404 });
@@ -28,9 +32,10 @@ export async function POST(
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return Response.json({ mensaje: "La web rechazó el origen de la solicitud. Actualiza la página y vuelve a intentar." }, { status: 403 });
   const { accion } = await params;
-  if (accion !== "login" && accion !== "registro") {
+  if (!(accion in rutas)) {
     return new Response(null, { status: 404 });
   }
+  const claveAccion = accion as AccionCuenta;
 
   const base = process.env.NEXT_PUBLIC_API_URL;
   if (!base) {
@@ -40,12 +45,18 @@ export async function POST(
   try {
     const cuerpo = await request.json().catch(() => null);
     if (!cuerpo || typeof cuerpo !== "object") return Response.json({ mensaje: "Revisa los datos del formulario." }, { status: 400 });
-    if (accion === "login" && cuerpo.tipo !== "cliente" && cuerpo.tipo !== "empleado") return Response.json({ mensaje: "Selecciona el tipo de acceso." }, { status: 400 });
+    if (claveAccion === "login" && cuerpo.tipo !== "cliente" && cuerpo.tipo !== "empleado") return Response.json({ mensaje: "Selecciona el tipo de acceso." }, { status: 400 });
+    const encabezadosExtra: Record<string, string> = { "Content-Type": "application/json" };
+    if (claveAccion === "cambiar-contrasena") {
+      const sesionActual = await leerSesion();
+      if (!sesionActual) return Response.json({ mensaje: "Inicia sesión para cambiar tu contraseña." }, { status: 401 });
+      encabezadosExtra[sesionActual.tipo === "empleado" ? "X-Empleado-Id" : "X-Cliente-Id"] = String(sesionActual.id);
+    }
     const inicio = Date.now();
     let respuesta: Response;
-    try { respuesta = await fetch(new URL(rutas[accion], base), {
+    try { respuesta = await fetch(new URL(rutas[claveAccion], base), {
       method: "POST",
-      headers: encabezadosApi({ "Content-Type": "application/json" }),
+      headers: encabezadosApi(encabezadosExtra),
       body: JSON.stringify(cuerpo),
       cache: "no-store",
       signal: AbortSignal.timeout(55000),

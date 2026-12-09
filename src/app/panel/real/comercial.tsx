@@ -463,14 +463,6 @@ const tiposActivo: ConfigCrud<TipoActivo> = {
 };
 
 export function PrestamosReal({ permisos }: { permisos: string[] }) {
-  const enviar = useEnviar();
-  const prestQ = useLista<Prestamo>("activos/prestamos");
-  const cargosQ = useLista<Cargo>("activos/cargos");
-  const clientes = useOpciones<ClienteApi>("clientes", x => x.clienteId, x => x.razonSocial);
-  const tipos = useOpciones<TipoActivo>("activos/tipos", x => x.tipoActivoId, x => x.nombre, false);
-  const [crear, setCrear] = useState(false);
-  const [detalleId, setDetalleId] = useState<number | null>(null);
-  const [cobrar, setCobrar] = useState<Cargo | null>(null);
   const [aviso, setAviso] = useState("");
 
   return (
@@ -479,78 +471,46 @@ export function PrestamosReal({ permisos }: { permisos: string[] }) {
       <Pestanas opciones={["Préstamos", "Cargos de reposición", "Tipos de envase"]}>
         {p => {
           if (p === "Tipos de envase") return <ModuloCrud config={tiposActivo} permisos={permisos} />;
-          if (p === "Cargos de reposición") {
-            return (
-              <>
-                <Estado cargando={cargosQ.cargando} error={cargosQ.error} recargar={cargosQ.recargar} />
-                {!cargosQ.cargando && !cargosQ.error && (
-                  <Tabla
-                    filas={cargosQ.filas}
-                    clave={x => x.cargoId}
-                    vacio="Sin cargos de reposición."
-                    columnas={[
-                      { titulo: "Cargo", celda: x => `#${x.cargoId}` },
-                      { titulo: "Cliente", celda: x => x.cliente ?? `Cliente #${x.clienteId}` },
-                      { titulo: "Importe", celda: x => moneda(x.importeTotal ?? x.importe ?? 0), numero: true },
-                      { titulo: "Estado", celda: x => estado(x.estado) },
-                      { titulo: "", celda: x => permisos.includes("activos.reponer") && x.estado !== "pagado" && <Boton onClick={() => setCobrar(x)}>Cobrar</Boton> },
-                    ]}
-                  />
-                )}
-              </>
-            );
-          }
-          return (
-            <>
-              <Estado cargando={prestQ.cargando} error={prestQ.error} recargar={prestQ.recargar} />
-              {!prestQ.cargando && !prestQ.error && (
-                <Tabla
-                  filas={prestQ.filas}
-                  clave={x => x.prestamoId}
-                  buscar={x => `${x.cliente ?? x.clienteId} ${x.tipoActivo ?? ""}`}
-                  vacio="No hay envases prestados."
-                  accion={permisos.includes("activos.prestar") && <Boton tipo="principal" onClick={() => setCrear(true)}>+ Registrar préstamo</Boton>}
-                  columnas={[
-                    { titulo: "Cliente", celda: x => x.cliente ?? `Cliente ${x.clienteId}` },
-                    { titulo: "Envase", celda: x => x.tipoActivo ?? "—" },
-                    { titulo: "Cantidad", celda: x => `${x.cantidad}${x.pendiente !== undefined ? ` (${x.pendiente} pend.)` : ""}`, numero: true },
-                    { titulo: "Entrega", celda: x => fecha(x.fechaEntrega) },
-                    { titulo: "Devolver hasta", celda: x => fecha(x.plazoDevolucion) },
-                    { titulo: "Estado", celda: x => estado(x.estado) },
-                    { titulo: "", celda: x => <Boton onClick={() => setDetalleId(x.prestamoId)}>Devolución / Cargo</Boton> },
-                  ]}
-                />
-              )}
-            </>
-          );
+          if (p === "Cargos de reposición") return <TabCargosReposicion permisos={permisos} avisar={setAviso} />;
+          return <TabPrestamos permisos={permisos} avisar={setAviso} />;
         }}
       </Pestanas>
+    </section>
+  );
+}
+
+function TabPrestamos({ permisos, avisar }: { permisos: string[]; avisar: (m: string) => void }) {
+  const prestQ = useLista<Prestamo>("activos/prestamos");
+  const [crear, setCrear] = useState(false);
+  const [detalleId, setDetalleId] = useState<number | null>(null);
+
+  return (
+    <>
+      <Estado cargando={prestQ.cargando} error={prestQ.error} recargar={prestQ.recargar} />
+      {!prestQ.cargando && !prestQ.error && (
+        <Tabla
+          filas={prestQ.filas}
+          clave={x => x.prestamoId}
+          buscar={x => `${x.cliente ?? x.clienteId} ${x.tipoActivo ?? ""}`}
+          vacio="No hay envases prestados."
+          accion={permisos.includes("activos.prestar") && <Boton tipo="principal" onClick={() => setCrear(true)}>+ Registrar préstamo</Boton>}
+          columnas={[
+            { titulo: "Cliente", celda: x => x.cliente ?? `Cliente ${x.clienteId}` },
+            { titulo: "Envase", celda: x => x.tipoActivo ?? "—" },
+            { titulo: "Cantidad", celda: x => `${x.cantidad}${x.pendiente !== undefined ? ` (${x.pendiente} pend.)` : ""}`, numero: true },
+            { titulo: "Entrega", celda: x => fecha(x.fechaEntrega) },
+            { titulo: "Devolver hasta", celda: x => fecha(x.plazoDevolucion) },
+            { titulo: "Estado", celda: x => estado(x.estado) },
+            { titulo: "", celda: x => <Boton onClick={() => setDetalleId(x.prestamoId)}>Devolución / Cargo</Boton> },
+          ]}
+        />
+      )}
 
       {crear && (
-        <Dialogo titulo="Registrar préstamo de envases" cerrar={() => setCrear(false)}>
-          <Formulario
-            boton="Registrar préstamo"
-            cancelar={() => setCrear(false)}
-            guardar={async v => {
-              await enviar("POST", "activos/prestamos", {
-                clienteId: Number(v.texto("clienteId")),
-                tipoActivoId: Number(v.texto("tipoActivoId")),
-                cantidad: v.numero("cantidad"),
-                fechaEntrega: v.texto("fechaEntrega"),
-                plazoDevolucion: v.texto("plazoDevolucion") || null,
-              });
-              setCrear(false);
-              setAviso("Préstamo registrado.");
-              prestQ.recargar();
-            }}
-          >
-            <Lista titulo="Cliente" nombre="clienteId" vacia="Elegir cliente" opciones={clientes} />
-            <Lista titulo="Tipo de envase" nombre="tipoActivoId" vacia="Elegir tipo" opciones={tipos} />
-            <Numero titulo="Cantidad" nombre="cantidad" valor={1} min={1} />
-            <Texto titulo="Fecha entrega" nombre="fechaEntrega" type="date" valor={hoy()} required />
-            <Texto titulo="Plazo devolución" nombre="plazoDevolucion" type="date" valor={hoy()} />
-          </Formulario>
-        </Dialogo>
+        <CrearPrestamoModal
+          cerrar={() => setCrear(false)}
+          listo={() => { setCrear(false); avisar("Préstamo registrado."); prestQ.recargar(); }}
+        />
       )}
 
       {detalleId !== null && (
@@ -558,7 +518,64 @@ export function PrestamosReal({ permisos }: { permisos: string[] }) {
           id={detalleId}
           permisos={permisos}
           cerrar={() => setDetalleId(null)}
-          listo={m => { setAviso(m); prestQ.recargar(); cargosQ.recargar(); }}
+          listo={m => { avisar(m); prestQ.recargar(); }}
+        />
+      )}
+    </>
+  );
+}
+
+function CrearPrestamoModal({ cerrar, listo }: { cerrar: () => void; listo: () => void }) {
+  const enviar = useEnviar();
+  const clientes = useOpciones<ClienteApi>("clientes", x => x.clienteId, x => x.razonSocial);
+  const tipos = useOpciones<TipoActivo>("activos/tipos", x => x.tipoActivoId, x => x.nombre, false);
+
+  return (
+    <Dialogo titulo="Registrar préstamo de envases" cerrar={cerrar}>
+      <Formulario
+        boton="Registrar préstamo"
+        cancelar={cerrar}
+        guardar={async v => {
+          await enviar("POST", "activos/prestamos", {
+            clienteId: Number(v.texto("clienteId")),
+            tipoActivoId: Number(v.texto("tipoActivoId")),
+            cantidad: v.numero("cantidad"),
+            fechaEntrega: v.texto("fechaEntrega"),
+            plazoDevolucion: v.texto("plazoDevolucion") || null,
+          });
+          listo();
+        }}
+      >
+        <Lista titulo="Cliente" nombre="clienteId" vacia="Elegir cliente" opciones={clientes} />
+        <Lista titulo="Tipo de envase" nombre="tipoActivoId" vacia="Elegir tipo" opciones={tipos} />
+        <Numero titulo="Cantidad" nombre="cantidad" valor={1} min={1} />
+        <Texto titulo="Fecha entrega" nombre="fechaEntrega" type="date" valor={hoy()} required />
+        <Texto titulo="Plazo devolución" nombre="plazoDevolucion" type="date" valor={hoy()} />
+      </Formulario>
+    </Dialogo>
+  );
+}
+
+function TabCargosReposicion({ permisos, avisar }: { permisos: string[]; avisar: (m: string) => void }) {
+  const enviar = useEnviar();
+  const cargosQ = useLista<Cargo>("activos/cargos");
+  const [cobrar, setCobrar] = useState<Cargo | null>(null);
+
+  return (
+    <>
+      <Estado cargando={cargosQ.cargando} error={cargosQ.error} recargar={cargosQ.recargar} />
+      {!cargosQ.cargando && !cargosQ.error && (
+        <Tabla
+          filas={cargosQ.filas}
+          clave={x => x.cargoId}
+          vacio="Sin cargos de reposición."
+          columnas={[
+            { titulo: "Cargo", celda: x => `#${x.cargoId}` },
+            { titulo: "Cliente", celda: x => x.cliente ?? `Cliente #${x.clienteId}` },
+            { titulo: "Importe", celda: x => moneda(x.importeTotal ?? x.importe ?? 0), numero: true },
+            { titulo: "Estado", celda: x => estado(x.estado) },
+            { titulo: "", celda: x => permisos.includes("activos.reponer") && x.estado !== "pagado" && <Boton onClick={() => setCobrar(x)}>Cobrar</Boton> },
+          ]}
         />
       )}
 
@@ -573,7 +590,7 @@ export function PrestamosReal({ permisos }: { permisos: string[] }) {
                 medio: v.opcion("medio"),
               });
               setCobrar(null);
-              setAviso("Cobro registrado.");
+              avisar("Cobro registrado.");
               cargosQ.recargar();
             }}
           >
@@ -582,7 +599,7 @@ export function PrestamosReal({ permisos }: { permisos: string[] }) {
           </Formulario>
         </Dialogo>
       )}
-    </section>
+    </>
   );
 }
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITIO, serializarJsonLd, urlSitio } from "@/lib/sitio";
 import MarcoTienda from "./tienda/marco";
 import Icono from "./tienda/icono";
 import styles from "./tienda/tienda.module.css";
@@ -10,7 +11,43 @@ import Pulpas from "./tienda/pulpas";
 import ComoPedir from "./tienda/como-pedir";
 
 export default function Home() {
+  const base = urlSitio();
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: SITIO.nombre,
+      description: SITIO.descripcion,
+      url: base,
+      logo: `${base}/marca/logo-original.png`,
+      image: `${base}/opengraph-image.png`,
+      priceRange: "Bs",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: SITIO.ciudad,
+        addressRegion: SITIO.region,
+        addressCountry: SITIO.pais,
+      },
+      areaServed: {
+        "@type": "AdministrativeArea",
+        name: `${SITIO.region}, Bolivia`,
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: SITIO.nombre,
+      url: base,
+      inLanguage: "es-BO",
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${base}/catalogo?categoria={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ];
   return <MarcoTienda><Movimiento><main className={styles.inicio}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializarJsonLd(jsonLd) }} />
     <Hero />
     <div className={styles.franga}><span>Agua de mesa</span><b>✳</b><span>Saborizadas</span><b>✳</b><span>Hielo en cubitos</span><b>✳</b><span>Pulpas de fruta</span><b>✳</b><span>Hecho en Chuquisaca</span></div>
     <Explorador />

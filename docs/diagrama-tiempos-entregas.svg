@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="720" viewBox="0 0 1400 720">
+  <defs>
+    <marker id="flecha-arriba" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 9 L 5 1 L 9 9 z" fill="#333333" />
+    </marker>
+    <marker id="flecha-abajo" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 1 L 5 9 L 9 1 z" fill="#333333" />
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #222222; }
+    .marco { fill: #ffffff; stroke: #444444; stroke-width: 1.5; }
+    .pestana { fill: #f4f6f8; stroke: #444444; stroke-width: 1.5; }
+    .titulo { font-size: 13px; font-weight: 700; }
+    .carril { fill: #ffffff; stroke: #b8c2cc; stroke-width: 1; }
+    .caja-actor { fill: #f4f6f8; stroke: #667085; stroke-width: 1.2; }
+    .nombre-actor { font-size: 13px; font-weight: 700; text-anchor: middle; }
+    .sub-actor { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .estado-izq { font-size: 11px; fill: #333333; text-anchor: end; }
+    .guia-h { stroke: #d9e0e6; stroke-width: 1; stroke-dasharray: 3,3; }
+    .guia-t { stroke: #e3e8ee; stroke-width: 1; stroke-dasharray: 4,4; }
+    .linea-recorrido { fill: none; stroke: #1f4e79; stroke-width: 2.2; stroke-linejoin: miter; }
+    .linea-entrega { fill: none; stroke: #2e6f40; stroke-width: 2.2; stroke-linejoin: miter; }
+    .punto-recorrido { fill: #1f4e79; }
+    .punto-entrega { fill: #2e6f40; }
+    .espera { stroke: #777777; stroke-width: 1.3; stroke-dasharray: 5,4; }
+    .txt-espera { font-size: 11px; fill: #555555; text-anchor: middle; }
+    .hex-neutro { fill: #f7f9fb; stroke: #555555; stroke-width: 1.2; }
+    .hex-azul { fill: #edf3f8; stroke: #1f4e79; stroke-width: 1.2; }
+    .hex-verde { fill: #eef7f1; stroke: #2e6f40; stroke-width: 1.2; }
+    .txt-hex { font-size: 11px; fill: #222222; text-anchor: middle; }
+    .txt-hex-sub { font-size: 9.5px; fill: #555555; text-anchor: middle; }
+    .flecha { stroke: #333333; stroke-width: 1.2; fill: none; }
+    .lbl-flecha { font-size: 10.5px; fill: #222222; }
+    .cota { stroke: #555555; stroke-width: 1; fill: none; }
+    .txt-cota { font-size: 10.5px; fill: #444444; text-anchor: middle; }
+    .eje-t { stroke: #222222; stroke-width: 1.5; }
+    .t-marca { font-size: 11px; font-weight: 700; text-anchor: middle; }
+    .t-evento { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .nota { fill: #fffdf0; stroke: #999999; stroke-width: 1; }
+    .nota-titulo { font-size: 11.5px; font-weight: 700; fill: #222222; }
+    .nota-txt { font-size: 11px; fill: #333333; }
+  </style>
+
+  <!-- Marco UML 2.5 -->
+  <rect class="marco" x="16" y="16" width="1368" height="688" />
+  <polygon class="pestana" points="16,16 458,16 458,36 444,48 16,48" />
+  <text class="titulo" x="28" y="37"><tspan font-weight="700">sd</tspan> Módulo de Entregas: Recorrido, Carga y Entrega - Bajo Cero</text>
+
+  <!-- Contenedores de líneas de vida -->
+  <rect class="carril" x="28" y="60" width="1344" height="156" />
+  <rect class="carril" x="28" y="224" width="1344" height="180" />
+  <rect class="carril" x="28" y="412" width="1344" height="96" />
+
+  <!-- Cajas de líneas de vida -->
+  <rect class="caja-actor" x="40" y="110" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="135">:Recorrido</text>
+  <text class="sub-actor" x="117" y="153">Vehículo y ruta</text>
+
+  <rect class="caja-actor" x="40" y="286" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="311">:Entrega</text>
+  <text class="sub-actor" x="117" y="329">Atención al cliente</text>
+
+  <rect class="caja-actor" x="40" y="431" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="456">:Pedido / Carga</text>
+  <text class="sub-actor" x="117" y="474">Estado y mercadería</text>
+
+  <!-- Etiquetas de estados (:Recorrido) -->
+  <text class="estado-izq" x="342" y="122">Cerrado</text>
+  <text class="estado-izq" x="342" y="160">En ruta</text>
+  <text class="estado-izq" x="342" y="198">Planificado</text>
+
+  <!-- Etiquetas de estados (:Entrega) -->
+  <text class="estado-izq" x="342" y="256">Entregada</text>
+  <text class="estado-izq" x="342" y="298">En atención</text>
+  <text class="estado-izq" x="342" y="340">En camino</text>
+  <text class="estado-izq" x="342" y="382">Asignada</text>
+
+  <!-- Guías horizontales (:Recorrido) -->
+  <line class="guia-h" x1="352" y1="118" x2="1366" y2="118" />
+  <line class="guia-h" x1="352" y1="156" x2="1366" y2="156" />
+  <line class="guia-h" x1="352" y1="194" x2="1366" y2="194" />
+
+  <!-- Guías horizontales (:Entrega) -->
+  <line class="guia-h" x1="352" y1="252" x2="1366" y2="252" />
+  <line class="guia-h" x1="352" y1="294" x2="1366" y2="294" />
+  <line class="guia-h" x1="352" y1="336" x2="1366" y2="336" />
+  <line class="guia-h" x1="352" y1="378" x2="1366" y2="378" />
+
+  <!-- Guías verticales de tiempo -->
+  <!-- t0=355, t1=490, t2=655, t3=820, t4=985, t5=1145, t6=1275 -->
+  <line class="guia-t" x1="355" y1="60" x2="355" y2="536" />
+  <line class="guia-t" x1="490" y1="60" x2="490" y2="536" />
+  <line class="guia-t" x1="655" y1="60" x2="655" y2="536" />
+  <line class="guia-t" x1="820" y1="60" x2="820" y2="536" />
+  <line class="guia-t" x1="985" y1="60" x2="985" y2="536" />
+  <line class="guia-t" x1="1145" y1="60" x2="1145" y2="536" />
+  <line class="guia-t" x1="1275" y1="60" x2="1275" y2="536" />
+
+  <!-- Restricciones de duración UML -->
+  <path class="cota" d="M 355,86 L 355,78 L 655,78 L 655,86" />
+  <text class="txt-cota" x="505" y="74">{&#8804; 15 min · planificación y carga}</text>
+
+  <path class="cota" d="M 655,86 L 655,78 L 1145,78 L 1145,86" />
+  <text class="txt-cota" x="900" y="74">{&#8804; 30 min · trayecto y entrega}</text>
+
+  <path class="cota" d="M 1145,86 L 1145,78 L 1275,78 L 1275,86" />
+  <text class="txt-cota" x="1210" y="74">{&#8804; 10 min · cierre}</text>
+
+  <!-- 1. Línea escalonada :Recorrido -->
+  <line class="espera" x1="355" y1="194" x2="490" y2="194" />
+  <text class="txt-espera" x="422" y="187">Sin recorrido</text>
+  <polyline class="linea-recorrido" points="490,194 655,194 655,156 1275,156 1275,118 1364,118" />
+  <circle class="punto-recorrido" cx="490" cy="194" r="3" />
+  <circle class="punto-recorrido" cx="655" cy="156" r="3" />
+  <circle class="punto-recorrido" cx="1275" cy="118" r="3" />
+
+  <!-- 2. Línea escalonada :Entrega -->
+  <line class="espera" x1="355" y1="378" x2="655" y2="378" />
+  <text class="txt-espera" x="572" y="371">Sin asignar</text>
+  <polyline class="linea-entrega" points="655,378 820,378 820,336 985,336 985,294 1145,294 1145,252 1364,252" />
+  <circle class="punto-entrega" cx="655" cy="378" r="3" />
+  <circle class="punto-entrega" cx="820" cy="336" r="3" />
+  <circle class="punto-entrega" cx="985" cy="294" r="3" />
+  <circle class="punto-entrega" cx="1145" cy="252" r="3" />
+  <text class="lbl-flecha" x="827" y="361">avanzarEntrega()</text>
+  <text class="lbl-flecha" x="992" y="319">avanzarEntrega()</text>
+
+  <!-- 3. Línea concisa :Pedido / Carga (y=460, h=48 -> 436..484) -->
+  <polygon class="hex-neutro" points="355,460 363,436 647,436 655,460 647,484 363,484" />
+  <text class="txt-hex" x="572" y="457">Listo en almacén</text>
+  <text class="txt-hex-sub" x="572" y="472">(espera carga)</text>
+
+  <polygon class="hex-azul" points="655,460 663,436 1137,436 1145,460 1137,484 663,484" />
+  <text class="txt-hex" x="902" y="457">Despachado</text>
+  <text class="txt-hex-sub" x="902" y="472">(carga en vehículo)</text>
+
+  <polygon class="hex-verde" points="1145,460 1153,436 1267,436 1275,460 1267,484 1153,484" />
+  <text class="txt-hex" x="1210" y="457">Entregado</text>
+  <text class="txt-hex-sub" x="1210" y="472">(salida carga)</text>
+
+  <polygon class="hex-verde" points="1275,460 1283,436 1356,436 1364,460 1356,484 1283,484" />
+  <text class="txt-hex" x="1320" y="464">Conciliado</text>
+
+  <!-- Flechas de transición entre líneas de vida -->
+  <!-- t1: crearRecorrido() -->
+  <line class="flecha" x1="490" y1="436" x2="490" y2="201" marker-end="url(#flecha-arriba)" />
+  <text class="lbl-flecha" x="497" y="428">crearRecorrido()</text>
+
+  <!-- t2: despacharRecorrido() -->
+  <line class="flecha" x1="655" y1="158" x2="655" y2="433" marker-end="url(#flecha-abajo)" />
+  <circle cx="655" cy="378" r="3" fill="#333333" />
+  <text class="lbl-flecha" x="662" y="428">despacharRecorrido()</text>
+
+  <!-- t5: confirmarEntrega() -->
+  <line class="flecha" x1="1145" y1="254" x2="1145" y2="433" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="1138" y="428" text-anchor="end">confirmarEntrega()</text>
+
+  <!-- t6: cerrarRecorrido() -->
+  <line class="flecha" x1="1275" y1="120" x2="1275" y2="433" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="1268" y="428" text-anchor="end">cerrarRecorrido()</text>
+
+  <!-- Eje de tiempo -->
+  <line class="eje-t" x1="348" y1="536" x2="1364" y2="536" />
+  <text x="340" y="540" font-size="11.5" font-weight="700" text-anchor="end">Tiempo</text>
+
+  <line class="eje-t" x1="355" y1="531" x2="355" y2="541" />
+  <line class="eje-t" x1="490" y1="531" x2="490" y2="541" />
+  <line class="eje-t" x1="655" y1="531" x2="655" y2="541" />
+  <line class="eje-t" x1="820" y1="531" x2="820" y2="541" />
+  <line class="eje-t" x1="985" y1="531" x2="985" y2="541" />
+  <line class="eje-t" x1="1145" y1="531" x2="1145" y2="541" />
+  <line class="eje-t" x1="1275" y1="531" x2="1275" y2="541" />
+
+  <text class="t-marca" x="355" y="556">t0 (0m)</text>
+  <text class="t-evento" x="355" y="572">Pedido listo</text>
+
+  <text class="t-marca" x="490" y="556">t1 (5m)</text>
+  <text class="t-evento" x="490" y="572">Planifica ruta</text>
+
+  <text class="t-marca" x="655" y="556">t2 (15m)</text>
+  <text class="t-evento" x="655" y="572">Carga y salida</text>
+
+  <text class="t-marca" x="820" y="556">t3 (20m)</text>
+  <text class="t-evento" x="820" y="572">Inicia viaje</text>
+
+  <text class="t-marca" x="985" y="556">t4 (35m)</text>
+  <text class="t-evento" x="985" y="572">En domicilio</text>
+
+  <text class="t-marca" x="1145" y="556">t5 (45m)</text>
+  <text class="t-evento" x="1145" y="572">Confirma entrega</text>
+
+  <text class="t-marca" x="1275" y="556">t6 (55m)</text>
+  <text class="t-evento" x="1275" y="572">Cierra ruta</text>
+
+  <!-- Nota UML clásica inferior -->
+  <polygon class="nota" points="32,600 1354,600 1368,614 1368,690 32,690" />
+  <polyline fill="none" stroke="#999999" stroke-width="1" points="1354,600 1354,614 1368,614" />
+  <text class="nota-titulo" x="46" y="622">Excepciones del módulo de entregas:</text>
+  <text class="nota-txt" x="46" y="644">• Entrega fallida en t3/t4: la entrega pasa a Fallida y el pedido a Entrega fallida; la carga permanece en el vehículo hasta el cierre (t6).</text>
+  <text class="nota-txt" x="46" y="663">• Cierre del recorrido (t6): registra unidades retornadas al almacén o perdidas; luego el personal resuelve reprogramar, volver a pendientes o cancelar.</text>
+</svg>

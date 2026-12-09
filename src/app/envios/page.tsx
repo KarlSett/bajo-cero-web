@@ -1,10 +1,25 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { SITIO, serializarJsonLd } from "@/lib/sitio";
 import Marco from "../tienda/marco";
 import Icono from "../tienda/icono";
 import s from "../tienda/paginas.module.css";
 
-export const metadata = { title: "Entregas | Bajo Cero" };
+export const metadata: Metadata = {
+  title: "Entregas a domicilio y retiro",
+  description:
+    "Conoce cómo funcionan las entregas a domicilio, el retiro en local, las formas de pago en efectivo o QR y el seguimiento de tu pedido en Bajo Cero.",
+  alternates: { canonical: "/envios" },
+  openGraph: {
+    type: "website",
+    locale: SITIO.idioma,
+    siteName: SITIO.nombre,
+    title: `Entregas a domicilio y retiro | ${SITIO.nombre}`,
+    description: "Entrega en tu puerta en zonas de cobertura o retiro en planta sin costo de envío.",
+    url: "/envios",
+  },
+};
 
 const estados = [
   { icono: "carrito", titulo: "Pedido confirmado", texto: "Reservamos tus productos apenas confirmas el pedido." },
@@ -22,9 +37,20 @@ const preguntas = [
 ];
 
 export default function Envios() {
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: preguntas.map(([pregunta, respuesta]) => ({
+      "@type": "Question",
+      name: pregunta,
+      acceptedAnswer: { "@type": "Answer", text: respuesta },
+    })),
+  };
+
   return (
     <Marco>
       <main className={s.pagina}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializarJsonLd(faqJsonLd) }} />
         <header className={s.portada}>
           <div>
             <h1>Tu pedido,<br /><em>donde lo necesites.</em></h1>

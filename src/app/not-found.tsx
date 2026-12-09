@@ -4,7 +4,7 @@ import Marco from "./tienda/marco";
 import Icono from "./tienda/icono";
 import s from "./tienda/paginas.module.css";
 
-export const metadata = { title: "Página no encontrada | Bajo Cero" };
+export const metadata = { title: "Página no encontrada", robots: { index: false, follow: false } };
 
 export default function NoEncontrada() {
   return (

@@ -18,10 +18,13 @@ function cargar(archivo, dependencias = {}) {
   return modulo.exports;
 }
 const cookieSesion = cargar('src/lib/cookie-sesion.ts');
-const dependenciasSesion = { './cookie-sesion': cookieSesion, 'next/headers': { cookies: async () => ({ get: k => jar.get(k), set: (k,v,opciones) => jar.set(k,{ value:v, opciones }), delete: k => jar.delete(k) }) } };
+const cacheServidor = cargar('src/lib/cache-servidor.ts');
+const dependenciasSesion = { './cookie-sesion': cookieSesion, './cache-servidor': cacheServidor, 'next/headers': { cookies: async () => ({ get: k => jar.get(k), set: (k,v,opciones) => jar.set(k,{ value:v, opciones }), delete: k => jar.delete(k) }) } };
 const sesion = cargar('src/lib/sesion.ts', dependenciasSesion);
+const sesionRuta = cargar('src/app/api/sesion/route.ts', { '@/lib/sesion': sesion });
 const login = cargar('src/app/api/cuentas/[accion]/route.ts', { '@/lib/sesion': sesion });
 const personal = cargar('src/app/api/personal/[...ruta]/route.ts', { '@/lib/sesion': sesion, '@/lib/contrato-api': cargar('src/lib/contrato-api.ts') });
+const clienteProxy = cargar('src/app/api/cliente/[...ruta]/route.ts', { '@/lib/sesion': sesion, '@/lib/contrato-cliente': cargar('src/lib/contrato-cliente.ts') });
 const lib = cargar('src/lib/personal.ts');
 const { crearCachePanel } = cargar('src/lib/cache-panel.ts');
 // El almacén de prueba guarda en memoria; las reglas completas se prueban en verificar-negocio.cjs.
@@ -33,6 +36,8 @@ const demo = cargar('src/app/panel/demo/simulacion.ts', { '@/lib/personal': lib,
 const usuario = { tipo: 'empleado', id: 24, usuario: 'prueba', nombre: 'Equipo Prueba', roles: ['administrador'], permisos: contexto.permisos };
 const peticion = (ruta, metodo = 'GET', cuerpo, origin = 'http://localhost:3000') => new Request('http://localhost:3000/api/personal/' + ruta, { method: metodo, headers: { origin, 'Content-Type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
 const ejecutar = (ruta, metodo = 'GET', cuerpo, origin) => personal[metodo](peticion(ruta,metodo,cuerpo,origin), { params: Promise.resolve({ ruta: ruta.split('?')[0].split('/') }) });
+const peticionCliente = (ruta, metodo = 'GET', cuerpo, origin = 'http://localhost:3000') => new Request('http://localhost:3000/api/cliente/' + ruta, { method: metodo, headers: { origin, 'Content-Type': 'application/json' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+const ejecutarCliente = (ruta, metodo = 'GET', cuerpo, origin) => clienteProxy[metodo](peticionCliente(ruta,metodo,cuerpo,origin), { params: Promise.resolve({ ruta: ruta.split('?')[0].split('/') }) });
 let comprobaciones = 0;
 function ok(texto) { comprobaciones++; console.log('OK: ' + texto); }
 (async () => {
@@ -83,6 +88,35 @@ function ok(texto) { comprobaciones++; console.log('OK: ' + texto); }
   reloj+=16000; await cache('roles'); assert.equal(consultas,2); await cache('roles',{cache:'reload'}); assert.equal(consultas,3); ok('La cache expira y Actualizar fuerza una lectura nueva.');
   await cache('roles',{method:'PUT',body:'{}'}); await cache('roles'); assert.equal(consultas,5); ok('Una escritura invalida las lecturas previas antes de volver a consultar.');
   const otraCuenta = crearCachePanel(async()=>({cuenta:'otra'})); assert.equal((await otraCuenta('roles')).cuenta,'otra'); assert.equal((await cache('roles')).version,5); ok('Cada instancia del panel tiene una cache independiente, sin datos compartidos entre cuentas.');
+  await sesion.cerrarSesion();
+  // Pruebas del proxy de clientes y nuevas rutas operativas
+  assert.equal((await ejecutarCliente('clientes/yo/direcciones')).status,401); ok('Sin sesion no se consulta el proxy de clientes.');
+  await sesion.guardarSesion(usuario); assert.equal((await ejecutarCliente('clientes/yo/direcciones')).status,401); ok('Una cuenta empleado no puede usar el proxy de clientes.');
+  contexto = { permisos: ['pedidos.gestionar', 'clientes.actualizar'] };
+  respuesta = { status: 200, data: { items: [] } };
+  assert.equal((await ejecutar('pedidos')).status,200);
+  assert.equal((await ejecutar('pedidos/5/cancelar','POST',{ motivo:'Prueba' })).status,200);
+  assert.equal((await ejecutar('clientes/2/direcciones/3','DELETE')).status,200); ok('Nuevas rutas operativas de pedidos y DELETE del personal autorizadas con permiso.');
+  await sesion.guardarSesion({ ...usuario, tipo:'cliente', id: 15, roles:[], permisos:[] });
+  assert.equal((await ejecutarCliente('empleados')).status,404); ok('Proxy de clientes bloquea rutas exclusivas del personal.');
+  assert.equal((await ejecutarCliente('pedidos','POST',{},'https://externo.example')).status,403); ok('Proxy de clientes bloquea solicitudes de otro origen.');
+  respuesta = { status: 200, data: { pedidoClienteId: 99 } };
+  assert.equal((await ejecutarCliente('pedidos','POST',{ modalidad:'retiro', lineas:[] })).status,200);
+  assert.equal(llamadas.at(-1).opciones.headers['X-Cliente-Id'],'15'); ok('Proxy de clientes envia X-Cliente-Id al crear pedidos.');
+  assert.equal((await ejecutarCliente('clientes/yo/direcciones?pagina=1&secreto=x')).status,200);
+  assert.equal(new URL(llamadas.at(-1).url).searchParams.has('secreto'),false); ok('Proxy de clientes filtra parametros no permitidos.');
+  const llamadasAntesLigera = llamadas.length;
+  const resLigera = await sesionRuta.GET(new Request('http://localhost:3000/api/sesion?ligera=1'));
+  assert.equal(resLigera.status,200); assert.equal((await resLigera.json()).sesion.id,15);
+  assert.equal(llamadas.length,llamadasAntesLigera); ok('Sesion ligera responde desde cookie cifrada sin consultar Render.');
+  let conteoCache = 0;
+  const [c1, c2] = await Promise.all([
+    cacheServidor.obtenerConCache('prueba:coalescing', async () => ({ v: ++conteoCache }), { ttlMs: 5000 }),
+    cacheServidor.obtenerConCache('prueba:coalescing', async () => ({ v: ++conteoCache }), { ttlMs: 5000 }),
+  ]);
+  assert.equal(conteoCache,1); assert.equal(c1.valor.v,1); assert.equal(c2.valor.v,1);
+  const c3 = await cacheServidor.obtenerConCache('prueba:coalescing', async () => ({ v: ++conteoCache }), { ttlMs: 5000 });
+  assert.equal(conteoCache,1); assert.equal(c3.origen,'cache'); ok('Cache del servidor deduplica solicitudes simultaneas y reutiliza respuestas frescas.');
   await sesion.cerrarSesion();
   console.log('\n' + comprobaciones + ' comprobaciones aprobadas. Pruebas controladas; no sustituyen una cuenta real.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

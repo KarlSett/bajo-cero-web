@@ -32,7 +32,7 @@ const enlace = (vista: string) => (vista === "inicio" ? "/panel" : `/panel?vista
 
 type Props = { sesionInicial: Sesion; errorInicial: string };
 export default function PanelCliente(props: Props) {
-  const [consultar] = useState(() => crearCachePanel(apiPersonal));
+  const [consultar] = useState(() => crearCachePanel(apiPersonal, 45000));
   return <AccesoApi value={consultar}><PanelNavegable {...props} /></AccesoApi>;
 }
 
@@ -40,6 +40,7 @@ function PanelNavegable({ sesionInicial, errorInicial }: Props) {
   const parametros = useSearchParams();
   const query = parametros.toString();
   const ultimaVista = useRef(query);
+  const ultimaVerificacion = useRef(0);
   const router = useRouter();
   const [sesion, setSesion] = useState(sesionInicial);
   const [errorSesion, setErrorSesion] = useState(errorInicial);
@@ -48,8 +49,11 @@ function PanelNavegable({ sesionInicial, errorInicial }: Props) {
   useEffect(() => {
     if (query === ultimaVista.current) return;
     ultimaVista.current = query;
+    // Evita consultar /api/sesion en cada clic rápido de menú; el proxy ya valida permisos en cada operación.
+    const ahora = Date.now();
+    if (ahora - ultimaVerificacion.current < 30000) return;
+    ultimaVerificacion.current = ahora;
     const control = new AbortController();
-    // Se actualiza el contexto en segundo plano, sin bloquear el cambio de sección.
     fetch("/api/sesion", { cache: "no-store", signal: control.signal }).then(async r => {
       const datos = await r.json();
       if (!r.ok) throw new Error("No se pudo verificar el acceso. Vuelve a intentar.");

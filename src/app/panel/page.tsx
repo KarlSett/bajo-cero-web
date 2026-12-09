@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { consultarApi, leerSesion } from "@/lib/sesion";
+import { consultarContextoAuth, leerSesion } from "@/lib/sesion";
 import PanelCliente from "./panel-cliente";
 import Loading from "./loading";
+
+export const metadata: Metadata = { title: "Panel de gestión", robots: { index: false, follow: false } };
 
 export default async function Panel() {
   const sesion = await leerSesion();
@@ -10,7 +13,7 @@ export default async function Panel() {
   if (sesion.tipo !== "empleado") redirect("/");
   let error = "";
   try {
-    const contexto = await consultarApi("/api/auth/contexto", sesion);
+    const contexto = await consultarContextoAuth(sesion, false);
     sesion.permisos = Array.isArray(contexto.permisos) ? contexto.permisos.map((p: string | { codigo: string }) => typeof p === "string" ? p : p.codigo) : [];
     sesion.roles = Array.isArray(contexto.roles) ? contexto.roles.map((r: string | { nombre: string }) => typeof r === "string" ? r : r.nombre) : [];
   } catch (e) {

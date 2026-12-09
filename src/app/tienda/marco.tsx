@@ -13,10 +13,12 @@ import PanelTienda from "./panel-tienda";
 import { textoTienda, titulosTienda } from "./fuentes";
 import styles from "./tienda.module.css";
 
+let sesionEnMemoria: Sesion | null = null;
+
 function ContenidoMarco({ children }: { children: ReactNode }) {
   const ruta = usePathname();
   const [abierto,setAbierto] = useState(false);
-  const [sesion,setSesion] = useState<Sesion | null>(null);
+  const [sesion,setSesion] = useState<Sesion | null>(() => sesionEnMemoria);
   const clienteDemo = useClienteDemo();
   const { cantidad } = useCarrito();
   const { abrirCarrito, vista } = useTienda();
@@ -30,7 +32,7 @@ function ContenidoMarco({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const control = new AbortController();
-    fetch("/api/sesion",{signal:control.signal,cache:"no-store"}).then(r => r.json()).then(d => setSesion(d.sesion)).catch(() => {});
+    fetch("/api/sesion?ligera=1",{signal:control.signal,cache:"no-store"}).then(r => r.json()).then(d => { sesionEnMemoria = d.sesion ?? null; setSesion(sesionEnMemoria); }).catch(() => {});
     return () => control.abort();
   },[ruta]);
   return <div className={`${styles.tienda} ${textoTienda.variable} ${titulosTienda.variable}`}>

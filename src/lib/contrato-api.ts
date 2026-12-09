@@ -3,7 +3,7 @@
  * Las rutas son relativas a /api/ y ":id" representa un número. Fuente: BajoCero_API_Server.http.
  * `null` = solo necesita una sesión del personal (la API filtra el resultado según los permisos).
  */
-type Operacion = readonly [metodo: "GET" | "POST" | "PUT", ruta: string, permiso: string | null];
+type Operacion = readonly [metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", ruta: string, permiso: string | null];
 
 const operaciones: readonly Operacion[] = [
   ["GET", "auth/contexto", null],
@@ -21,7 +21,7 @@ const operaciones: readonly Operacion[] = [
   // Clientes y crédito
   ["GET", "clientes", "clientes.leer"], ["GET", "clientes/:id", "clientes.leer"], ["GET", "clientes/:id/direcciones", "clientes.leer"],
   ["POST", "clientes", "clientes.crear"], ["PUT", "clientes/:id", "clientes.actualizar"],
-  ["POST", "clientes/:id/direcciones", "clientes.actualizar"], ["PUT", "clientes/:id/direcciones/:id", "clientes.actualizar"],
+  ["POST", "clientes/:id/direcciones", "clientes.actualizar"], ["PUT", "clientes/:id/direcciones/:id", "clientes.actualizar"], ["DELETE", "clientes/:id/direcciones/:id", "clientes.actualizar"],
   ["GET", "clientes/:id/historial", "clientes.historial.leer"], ["GET", "clientes/:id/historial/compras", "clientes.historial.leer"],
   ["GET", "clientes/:id/historial/pedidos", "clientes.historial.leer"],
   ["GET", "clientes/:id/credito", "credito.leer"], ["GET", "clientes/:id/saldos", "credito.leer"], ["PUT", "clientes/:id/credito", "credito.actualizar"],
@@ -34,7 +34,7 @@ const operaciones: readonly Operacion[] = [
   ["GET", "insumos", "insumos.leer"], ["GET", "insumos/:id", "insumos.leer"],
   ["POST", "insumos", "insumos.crear"], ["PUT", "insumos/:id", "insumos.actualizar"],
   ["GET", "compras", "compras.leer"], ["GET", "compras/:id", "compras.leer"], ["GET", "compras/:id/recepciones", "compras.leer"],
-  ["POST", "compras", "compras.crear"], ["POST", "compras/:id/recepciones", "compras.recibir"],
+  ["POST", "compras", "compras.crear"], ["POST", "compras/:id/recepciones", "compras.recibir"], ["POST", "compras/:id/cancelar", "compras.crear"],
 
   // Catálogo
   ["GET", "productos", "productos.leer"], ["GET", "productos/categorias", "productos.leer"], ["GET", "productos/:id", "productos.leer"],
@@ -47,18 +47,18 @@ const operaciones: readonly Operacion[] = [
   ["GET", "produccion/requerimientos", "produccion.leer"], ["GET", "produccion/ordenes", "produccion.leer"],
   ["GET", "produccion/ordenes/:id", "produccion.leer"], ["POST", "produccion/ordenes", "produccion.crear"],
   ["POST", "produccion/ordenes/:id/iniciar", "produccion.ejecutar"], ["POST", "produccion/ordenes/:id/consumos", "produccion.ejecutar"],
-  ["POST", "produccion/ordenes/:id/resultados", "produccion.ejecutar"],
+  ["POST", "produccion/ordenes/:id/resultados", "produccion.ejecutar"], ["POST", "produccion/ordenes/:id/cancelar", "produccion.ejecutar"],
 
   // Inventario y alertas
   ["GET", "inventario/existencias", "inventario.leer"], ["GET", "inventario/lotes", "inventario.leer"],
   ["GET", "inventario/movimientos", "inventario.leer"], ["GET", "inventario/seleccion-lotes", "inventario.leer"],
   ["POST", "inventario/ajustes/insumo", "inventario.ajustar"], ["POST", "inventario/ajustes/producto", "inventario.ajustar"],
-  ["POST", "inventario/lotes/:id/excluir", "inventario.ajustar"], ["POST", "inventario/conversiones", "inventario.convertir"],
+  ["POST", "inventario/lotes/:id/excluir", "inventario.ajustar"], ["POST", "inventario/conversiones", "inventario.convertir"], ["POST", "inventario/traslados", "inventario.ajustar"],
   ["GET", "alertas", "alertas.leer"], ["POST", "alertas/generar", "alertas.atender"], ["POST", "alertas/:id/atender", "alertas.atender"],
 
   // Ventas y pagos
   ["GET", "ventas", "ventas.leer"], ["GET", "ventas/:id", "ventas.leer"], ["GET", "ventas/:id/comprobante", "ventas.leer"],
-  ["POST", "ventas", "ventas.crear"], ["POST", "ventas/:id/confirmar", "ventas.confirmar"],
+  ["POST", "ventas", "ventas.crear"], ["POST", "ventas/:id/confirmar", "ventas.confirmar"], ["POST", "ventas/:id/cancelar", "ventas.confirmar"],
   ["GET", "ventas/:id/pagos", "pagos.leer"], ["POST", "ventas/:id/pagos", "pagos.crear"],
   ["POST", "ventas/:id/pagos/:id/comprobante", "pagos.crear"], ["POST", "ventas/:id/pagos/:id/revision", "pagos.revisar"],
   ["GET", "ventas/:id/promociones", "promociones.leer"],
@@ -75,13 +75,15 @@ const operaciones: readonly Operacion[] = [
   ["POST", "promociones", "promociones.crear"], ["PUT", "promociones/:id", "promociones.actualizar"],
 
   // Pedidos y reembolsos
-  ["GET", "pedidos/:id", "pedidos.gestionar"], ["GET", "pedidos/:id/seguimiento", "pedidos.gestionar"],
+  ["GET", "pedidos", "pedidos.gestionar"], ["GET", "pedidos/:id", "pedidos.gestionar"], ["GET", "pedidos/:id/seguimiento", "pedidos.gestionar"],
   ["POST", "pedidos/:id/estado", "pedidos.gestionar"], ["POST", "pedidos/:id/retiro", "pedidos.gestionar"],
+  ["POST", "pedidos/:id/cancelar", "pedidos.gestionar"], ["POST", "pedidos/:id/reasignar-lotes", "pedidos.gestionar"],
   ["GET", "reembolsos", "reportes.leer"], ["POST", "reembolsos", "pedidos.gestionar"], ["POST", "reembolsos/:id/revision", "pedidos.gestionar"],
 
   // Logística y reparto
-  ["GET", "logistica/zonas", "logistica.leer"], ["GET", "logistica/vehiculos", "logistica.leer"],
-  ["GET", "logistica/repartidores", "logistica.leer"], ["GET", "logistica/recorridos/:id", "logistica.leer"],
+  ["GET", "logistica/zonas", "logistica.leer"], ["GET", "logistica/tarifas", "logistica.leer"],
+  ["GET", "logistica/vehiculos", "logistica.leer"], ["GET", "logistica/repartidores", "logistica.leer"],
+  ["GET", "logistica/asignaciones", "logistica.leer"], ["GET", "logistica/recorridos", "logistica.leer"], ["GET", "logistica/recorridos/:id", "logistica.leer"],
   ["POST", "logistica/zonas", "logistica.gestionar"], ["PUT", "logistica/zonas/:id", "logistica.gestionar"],
   ["POST", "logistica/tarifas", "logistica.gestionar"], ["PUT", "logistica/tarifas/:id", "logistica.gestionar"],
   ["POST", "logistica/vehiculos", "logistica.gestionar"], ["PUT", "logistica/vehiculos/:id", "logistica.gestionar"],
@@ -89,6 +91,7 @@ const operaciones: readonly Operacion[] = [
   ["POST", "logistica/asignaciones", "logistica.gestionar"], ["POST", "logistica/asignaciones/:id/cerrar", "logistica.gestionar"],
   ["POST", "logistica/recorridos", "logistica.gestionar"], ["POST", "logistica/recorridos/:id/pedidos", "logistica.gestionar"],
   ["POST", "logistica/recorridos/:id/carga", "logistica.gestionar"], ["POST", "logistica/recorridos/:id/cierre", "logistica.gestionar"],
+  ["POST", "logistica/recorridos/:id/cancelar", "logistica.gestionar"],
   ["GET", "reparto/entregas/mias", "reparto.ejecutar"], ["POST", "reparto/entregas/:id/estado", "reparto.ejecutar"],
   ["POST", "reparto/entregas/:id/confirmar", "reparto.ejecutar"], ["POST", "reparto/entregas/:id/fallida", "reparto.ejecutar"],
   ["POST", "reparto/entregas/:id/resolver", "logistica.gestionar"],

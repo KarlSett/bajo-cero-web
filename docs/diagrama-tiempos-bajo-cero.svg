@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820">
+  <defs>
+    <marker id="flecha-arriba" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 9 L 5 1 L 9 9 z" fill="#333333" />
+    </marker>
+    <marker id="flecha-abajo" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 1 L 5 9 L 9 1 z" fill="#333333" />
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #222222; }
+    .marco { fill: #ffffff; stroke: #444444; stroke-width: 1.5; }
+    .pestana { fill: #f4f6f8; stroke: #444444; stroke-width: 1.5; }
+    .titulo { font-size: 13px; font-weight: 700; }
+    .carril { fill: #ffffff; stroke: #b8c2cc; stroke-width: 1; }
+    .caja-actor { fill: #f4f6f8; stroke: #667085; stroke-width: 1.2; }
+    .nombre-actor { font-size: 13px; font-weight: 700; text-anchor: middle; }
+    .sub-actor { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .estado-izq { font-size: 11px; fill: #333333; text-anchor: end; }
+    .guia-h { stroke: #d9e0e6; stroke-width: 1; stroke-dasharray: 3,3; }
+    .guia-t { stroke: #e3e8ee; stroke-width: 1; stroke-dasharray: 4,4; }
+    .linea-pedido { fill: none; stroke: #1f4e79; stroke-width: 2.2; stroke-linejoin: miter; }
+    .linea-inv { fill: none; stroke: #8a5a2b; stroke-width: 2.2; stroke-linejoin: miter; }
+    .punto-pedido { fill: #1f4e79; }
+    .punto-inv { fill: #8a5a2b; }
+    .espera { stroke: #777777; stroke-width: 1.3; stroke-dasharray: 5,4; }
+    .txt-espera { font-size: 11px; fill: #555555; text-anchor: middle; }
+    .hex-neutro { fill: #f7f9fb; stroke: #555555; stroke-width: 1.2; }
+    .hex-azul { fill: #edf3f8; stroke: #1f4e79; stroke-width: 1.2; }
+    .hex-cafe { fill: #f9f4eb; stroke: #8a5a2b; stroke-width: 1.2; }
+    .hex-verde { fill: #eef7f1; stroke: #2e6f40; stroke-width: 1.2; }
+    .txt-hex { font-size: 11px; fill: #222222; text-anchor: middle; }
+    .txt-hex-sub { font-size: 9.5px; fill: #555555; text-anchor: middle; }
+    .flecha { stroke: #333333; stroke-width: 1.2; fill: none; }
+    .lbl-flecha { font-size: 10.5px; fill: #222222; }
+    .cota { stroke: #555555; stroke-width: 1; fill: none; }
+    .txt-cota { font-size: 10.5px; fill: #444444; text-anchor: middle; }
+    .eje-t { stroke: #222222; stroke-width: 1.5; }
+    .t-marca { font-size: 11px; font-weight: 700; text-anchor: middle; }
+    .t-evento { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .nota { fill: #fffdf0; stroke: #999999; stroke-width: 1; }
+    .nota-titulo { font-size: 11.5px; font-weight: 700; fill: #222222; }
+    .nota-txt { font-size: 11px; fill: #333333; }
+  </style>
+
+  <!-- Marco UML 2.5 -->
+  <rect class="marco" x="16" y="16" width="1368" height="788" />
+  <polygon class="pestana" points="16,16 404,16 404,36 390,48 16,48" />
+  <text class="titulo" x="28" y="37"><tspan font-weight="700">sd</tspan> Ciclo de tiempo: Pedido a domicilio - Bajo Cero</text>
+
+  <!-- Contenedores de las 4 líneas de vida -->
+  <rect class="carril" x="28" y="60" width="1344" height="186" />
+  <rect class="carril" x="28" y="254" width="1344" height="158" />
+  <rect class="carril" x="28" y="420" width="1344" height="98" />
+  <rect class="carril" x="28" y="526" width="1344" height="98" />
+
+  <!-- Cajas de líneas de vida (Lifelines) -->
+  <rect class="caja-actor" x="40" y="122" width="150" height="58" rx="3" />
+  <text class="nombre-actor" x="115" y="147">:Pedido</text>
+  <text class="sub-actor" x="115" y="165">Pedido a domicilio</text>
+
+  <rect class="caja-actor" x="40" y="304" width="150" height="58" rx="3" />
+  <text class="nombre-actor" x="115" y="329">:Inventario / Lote</text>
+  <text class="sub-actor" x="115" y="347">Stock y reserva FEFO</text>
+
+  <rect class="caja-actor" x="40" y="440" width="150" height="58" rx="3" />
+  <text class="nombre-actor" x="115" y="465">:Venta / Pago QR</text>
+  <text class="sub-actor" x="115" y="483">Comprobante y cobro</text>
+
+  <rect class="caja-actor" x="40" y="546" width="150" height="58" rx="3" />
+  <text class="nombre-actor" x="115" y="571">:Recorrido / Entrega</text>
+  <text class="sub-actor" x="115" y="589">Carga y distribución</text>
+
+  <!-- Etiquetas de estados (:Pedido) -->
+  <text class="estado-izq" x="342" y="110">Entregado</text>
+  <text class="estado-izq" x="342" y="140">En reparto</text>
+  <text class="estado-izq" x="342" y="170">Listo para reparto</text>
+  <text class="estado-izq" x="342" y="200">En preparación</text>
+  <text class="estado-izq" x="342" y="230">Confirmado</text>
+
+  <!-- Etiquetas de estados (:Inventario / Lote) -->
+  <text class="estado-izq" x="342" y="286">Consumido</text>
+  <text class="estado-izq" x="342" y="322">En vehículo</text>
+  <text class="estado-izq" x="342" y="358">Reservado (FEFO)</text>
+  <text class="estado-izq" x="342" y="394">Disponible</text>
+
+  <!-- Guías horizontales de estado -->
+  <line class="guia-h" x1="352" y1="106" x2="1366" y2="106" />
+  <line class="guia-h" x1="352" y1="136" x2="1366" y2="136" />
+  <line class="guia-h" x1="352" y1="166" x2="1366" y2="166" />
+  <line class="guia-h" x1="352" y1="196" x2="1366" y2="196" />
+  <line class="guia-h" x1="352" y1="226" x2="1366" y2="226" />
+
+  <line class="guia-h" x1="352" y1="282" x2="1366" y2="282" />
+  <line class="guia-h" x1="352" y1="318" x2="1366" y2="318" />
+  <line class="guia-h" x1="352" y1="354" x2="1366" y2="354" />
+  <line class="guia-h" x1="352" y1="390" x2="1366" y2="390" />
+
+  <!-- Guías verticales de tiempo (t0..t8) -->
+  <!-- t0=355, t1=465, t2=575, t3=715, t4=835, t5=955, t6=1075, t7=1190, t8=1285 -->
+  <line class="guia-t" x1="355" y1="60" x2="355" y2="652" />
+  <line class="guia-t" x1="465" y1="60" x2="465" y2="652" />
+  <line class="guia-t" x1="575" y1="60" x2="575" y2="652" />
+  <line class="guia-t" x1="715" y1="60" x2="715" y2="652" />
+  <line class="guia-t" x1="835" y1="60" x2="835" y2="652" />
+  <line class="guia-t" x1="955" y1="60" x2="955" y2="652" />
+  <line class="guia-t" x1="1075" y1="60" x2="1075" y2="652" />
+  <line class="guia-t" x1="1190" y1="60" x2="1190" y2="652" />
+  <line class="guia-t" x1="1285" y1="60" x2="1285" y2="652" />
+
+  <!-- Restricciones de duración UML -->
+  <path class="cota" d="M 355,86 L 355,78 L 465,78 L 465,86" />
+  <text class="txt-cota" x="410" y="74">{&#8804; 1 min}</text>
+
+  <path class="cota" d="M 465,86 L 465,78 L 715,78 L 715,86" />
+  <text class="txt-cota" x="590" y="74">{&#8804; 10 min · revisión QR}</text>
+
+  <path class="cota" d="M 955,86 L 955,78 L 1190,78 L 1190,86" />
+  <text class="txt-cota" x="1072" y="74">{&#8804; 30 min · reparto}</text>
+
+  <!-- 1. Línea escalonada :Pedido -->
+  <polyline class="linea-pedido" points="355,226 715,226 715,196 835,196 835,166 955,166 955,136 1190,136 1190,106 1364,106" />
+  <circle class="punto-pedido" cx="355" cy="226" r="3" />
+  <circle class="punto-pedido" cx="715" cy="196" r="3" />
+  <circle class="punto-pedido" cx="835" cy="166" r="3" />
+  <circle class="punto-pedido" cx="955" cy="136" r="3" />
+  <circle class="punto-pedido" cx="1190" cy="106" r="3" />
+
+  <!-- 2. Línea escalonada :Inventario / Lote -->
+  <polyline class="linea-inv" points="355,390 465,390 465,354 955,354 955,318 1190,318 1190,282 1364,282" />
+  <circle class="punto-inv" cx="355" cy="390" r="3" />
+  <circle class="punto-inv" cx="465" cy="354" r="3" />
+  <circle class="punto-inv" cx="955" cy="318" r="3" />
+  <circle class="punto-inv" cx="1190" cy="282" r="3" />
+  <text x="1072" y="309" font-size="10.5" fill="#665544" font-style="italic" text-anchor="middle">Stock total sin descontar aún</text>
+
+  <!-- 3. Línea de tiempo concisa :Venta / Pago QR (y=469, h=46 -> 446..492) -->
+  <line class="espera" x1="355" y1="469" x2="465" y2="469" />
+  <text class="txt-espera" x="410" y="462">Sin venta</text>
+
+  <polygon class="hex-neutro" points="465,469 473,446 567,446 575,469 567,492 473,492" />
+  <text class="txt-hex" x="520" y="466">Venta</text>
+  <text class="txt-hex" x="520" y="480">pendiente</text>
+
+  <polygon class="hex-cafe" points="575,469 583,446 707,446 715,469 707,492 583,492" />
+  <text class="txt-hex" x="645" y="466">QR en</text>
+  <text class="txt-hex" x="645" y="480">revisión</text>
+
+  <polygon class="hex-verde" points="715,469 723,446 1182,446 1190,469 1182,492 723,492" />
+  <text class="txt-hex" x="1072" y="466">Pago confirmado</text>
+  <text class="txt-hex-sub" x="1072" y="481">(pendiente de entrega)</text>
+
+  <polygon class="hex-verde" points="1190,469 1198,446 1356,446 1364,469 1356,492 1198,492" />
+  <text class="txt-hex" x="1277" y="466">Venta confirmada</text>
+  <text class="txt-hex-sub" x="1277" y="481">+ comprobante</text>
+
+  <!-- 4. Línea de tiempo concisa :Recorrido / Entrega (y=575, h=46 -> 552..598) -->
+  <line class="espera" x1="355" y1="575" x2="835" y2="575" />
+  <text class="txt-espera" x="595" y="568">Sin recorrido asignado</text>
+
+  <polygon class="hex-neutro" points="835,575 843,552 947,552 955,575 947,598 843,598" />
+  <text class="txt-hex" x="895" y="579">Planificado</text>
+
+  <polygon class="hex-azul" points="955,575 963,552 1067,552 1075,575 1067,598 963,598" />
+  <text class="txt-hex" x="1015" y="579">En camino</text>
+
+  <polygon class="hex-azul" points="1075,575 1083,552 1182,552 1190,575 1182,598 1083,598" />
+  <text class="txt-hex" x="1132" y="579">En atención</text>
+
+  <polygon class="hex-verde" points="1190,575 1198,552 1277,552 1285,575 1277,598 1198,598" />
+  <text class="txt-hex" x="1237" y="579">Entregada</text>
+
+  <polygon class="hex-verde" points="1285,575 1293,552 1356,552 1364,575 1356,598 1293,598" />
+  <text class="txt-hex" x="1324" y="579">Cerrado</text>
+
+  <!-- Flechas de transición entre líneas de vida -->
+  <!-- t1: reservarFEFO() y crearVenta() -->
+  <line class="flecha" x1="465" y1="228" x2="465" y2="347" marker-end="url(#flecha-abajo)" />
+  <line class="flecha" x1="465" y1="356" x2="465" y2="443" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="472" y="305">reservarFEFO()</text>
+  <text class="lbl-flecha" x="472" y="436">crearVenta()</text>
+
+  <!-- t2: subirComprobanteQR() -->
+  <line class="flecha" x1="575" y1="228" x2="575" y2="443" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="582" y="436">subirComprobanteQR()</text>
+
+  <!-- t3: aprobarQR() -->
+  <line class="flecha" x1="715" y1="446" x2="715" y2="203" marker-end="url(#flecha-arriba)" />
+  <text class="lbl-flecha" x="722" y="436">aprobarQR()</text>
+
+  <!-- t4: planificarRuta() -->
+  <line class="flecha" x1="835" y1="168" x2="835" y2="549" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="842" y="436">planificarRuta()</text>
+
+  <!-- t5: cargarYDespachar() -->
+  <line class="flecha" x1="955" y1="552" x2="955" y2="143" marker-end="url(#flecha-arriba)" />
+  <circle cx="955" cy="318" r="3" fill="#333333" />
+  <text class="lbl-flecha" x="962" y="436">cargarYDespachar()</text>
+
+  <!-- t7: confirmarEntrega() -->
+  <line class="flecha" x1="1190" y1="552" x2="1190" y2="113" marker-end="url(#flecha-arriba)" />
+  <circle cx="1190" cy="469" r="3" fill="#333333" />
+  <circle cx="1190" cy="282" r="3" fill="#333333" />
+  <text class="lbl-flecha" x="1197" y="436">confirmarEntrega()</text>
+
+  <!-- Eje de tiempo -->
+  <line class="eje-t" x1="348" y1="652" x2="1364" y2="652" />
+  <text x="340" y="656" font-size="11.5" font-weight="700" text-anchor="end">Tiempo</text>
+
+  <line class="eje-t" x1="355" y1="647" x2="355" y2="657" />
+  <line class="eje-t" x1="465" y1="647" x2="465" y2="657" />
+  <line class="eje-t" x1="575" y1="647" x2="575" y2="657" />
+  <line class="eje-t" x1="715" y1="647" x2="715" y2="657" />
+  <line class="eje-t" x1="835" y1="647" x2="835" y2="657" />
+  <line class="eje-t" x1="955" y1="647" x2="955" y2="657" />
+  <line class="eje-t" x1="1075" y1="647" x2="1075" y2="657" />
+  <line class="eje-t" x1="1190" y1="647" x2="1190" y2="657" />
+  <line class="eje-t" x1="1285" y1="647" x2="1285" y2="657" />
+
+  <text class="t-marca" x="355" y="672">t0 (0m)</text>
+  <text class="t-evento" x="355" y="687">Pedido web</text>
+
+  <text class="t-marca" x="465" y="672">t1 (1m)</text>
+  <text class="t-evento" x="465" y="687">Reserva FEFO</text>
+
+  <text class="t-marca" x="575" y="672">t2 (3m)</text>
+  <text class="t-evento" x="575" y="687">Sube QR</text>
+
+  <text class="t-marca" x="715" y="672">t3 (10m)</text>
+  <text class="t-evento" x="715" y="687">Aprueba QR</text>
+
+  <text class="t-marca" x="835" y="672">t4 (20m)</text>
+  <text class="t-evento" x="835" y="687">Planifica ruta</text>
+
+  <text class="t-marca" x="955" y="672">t5 (30m)</text>
+  <text class="t-evento" x="955" y="687">Carga y salida</text>
+
+  <text class="t-marca" x="1075" y="672">t6 (45m)</text>
+  <text class="t-evento" x="1075" y="687">En domicilio</text>
+
+  <text class="t-marca" x="1190" y="672">t7 (55m)</text>
+  <text class="t-evento" x="1190" y="687">Entrega</text>
+
+  <text class="t-marca" x="1285" y="672">t8 (60m)</text>
+  <text class="t-evento" x="1285" y="687">Cierre</text>
+
+  <!-- Nota UML clásica inferior -->
+  <polygon class="nota" points="32,714 1354,714 1368,728 1368,786 32,786" />
+  <polyline fill="none" stroke="#999999" stroke-width="1" points="1354,714 1354,728 1368,728" />
+  <text class="nota-titulo" x="46" y="734">Excepciones del ciclo:</text>
+  <text class="nota-txt" x="46" y="754">• Cancelación o rechazo QR antes de cargar (t5): el pedido pasa a Cancelado, el stock reservado vuelve a Disponible y el pago QR confirmado genera reembolso pendiente.</text>
+  <text class="nota-txt" x="46" y="772">• Entrega fallida en destino (t7): la reserva permanece en el vehículo hasta cerrar el recorrido (retorno a almacén) para reprogramar o cancelar.</text>
+</svg>

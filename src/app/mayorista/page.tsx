@@ -1,11 +1,26 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { SITIO } from "@/lib/sitio";
 import Marco from "../tienda/marco";
 import Icono from "../tienda/icono";
 import { moneda, productos } from "../tienda/datos";
 import s from "../tienda/paginas.module.css";
 
-export const metadata = { title: "Para tu negocio | Bajo Cero" };
+export const metadata: Metadata = {
+  title: "Compras para negocios y empresas",
+  description:
+    "Abastece tu tienda, oficina o evento con agua de mesa, hielo y equipos Bajo Cero. Cuenta empresarial con NIT, préstamo de envases y crédito aprobado.",
+  alternates: { canonical: "/mayorista" },
+  openGraph: {
+    type: "website",
+    locale: SITIO.idioma,
+    siteName: SITIO.nombre,
+    title: `Compras para negocios y empresas | ${SITIO.nombre}`,
+    description: "Presentaciones para tiendas, oficinas y eventos con cuenta empresarial y préstamo de envases.",
+    url: "/mayorista",
+  },
+};
 
 const precio = (id: string) => productos.find(p => p.id === id);
 

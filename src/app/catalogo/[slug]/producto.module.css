@@ -1,0 +1,172 @@
+.ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  margin-bottom: 64px;
+}
+
+.fotoCaja {
+  position: relative;
+  min-height: 420px;
+  border-radius: 18px;
+  border: 1px solid var(--tienda-borde, #dce7ed);
+  background: var(--tienda-media, #f1f6f9);
+  overflow: hidden;
+}
+
+.fotoCaja[data-categoria="Pulpas de fruta"] {
+  background: var(--tienda-calido, #fff6ec);
+}
+
+.fotoCaja img {
+  object-fit: contain;
+  padding: 36px;
+}
+
+.insignia {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--tienda-superficie, #fff);
+  border: 1px solid var(--tienda-borde, #dce7ed);
+  color: var(--tienda-azul, #07568f);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.info h1 {
+  margin: 0 0 10px;
+  font-family: var(--fuente-titulos), Georgia, serif;
+  font-size: clamp(32px, 4vw, 46px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -1.2px;
+  color: var(--tienda-texto, #173b54);
+}
+
+.presentacion {
+  margin: 0 0 18px;
+  font-size: 15px;
+  color: var(--tienda-secundario, #698492);
+}
+
+.precio {
+  margin: 0 0 20px;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--tienda-azul, #07568f);
+}
+
+.precio small {
+  font-size: 14px;
+  font-weight: 400;
+  margin-left: 8px;
+  color: var(--tienda-secundario, #698492);
+}
+
+.descripcion {
+  margin: 0 0 26px;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--tienda-texto, #173b54);
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 22px;
+  font-size: 14px;
+}
+
+.relacionados {
+  border-top: 1px solid var(--tienda-borde, #dce7ed);
+  padding-top: 40px;
+}
+
+.relacionados h2 {
+  margin: 0 0 24px;
+  font-family: var(--fuente-titulos), Georgia, serif;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 500;
+  color: var(--tienda-texto, #173b54);
+}
+
+.grillaRel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tarjetaRel {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--tienda-borde, #dce7ed);
+  border-radius: 12px;
+  background: var(--tienda-tarjeta, #fff);
+  overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.tarjetaRel:hover {
+  transform: translateY(-4px);
+  border-color: var(--tienda-azul, #07568f);
+}
+
+.fotoRel {
+  position: relative;
+  height: 170px;
+  background: var(--tienda-media, #f1f6f9);
+}
+
+.fotoRel img {
+  object-fit: contain;
+  padding: 18px;
+}
+
+.textoRel {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.textoRel small {
+  font-size: 12px;
+  color: var(--tienda-secundario, #698492);
+}
+
+.textoRel strong {
+  font-size: 15px;
+  color: var(--tienda-texto, #173b54);
+}
+
+.textoRel b {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--tienda-azul, #07568f);
+}
+
+@media (max-width: 900px) {
+  .ficha {
+    grid-template-columns: 1fr;
+  }
+  .fotoCaja {
+    min-height: 300px;
+  }
+  .grillaRel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

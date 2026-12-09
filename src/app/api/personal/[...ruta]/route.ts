@@ -1,5 +1,5 @@
 import { permisoDe } from "@/lib/contrato-api";
-import { cerrarSesion, consultarApi, encabezadosApi, leerSesion } from "@/lib/sesion";
+import { cerrarSesion, consultarContextoAuth, encabezadosApi, invalidarContextoAuth, leerSesion } from "@/lib/sesion";
 
 export const maxDuration = 60;
 
@@ -27,15 +27,16 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
     for (const clave of filtros) if (query.has(clave)) destino.searchParams.set(clave, query.get(clave)!);
     const inicio = Date.now();
     const opciones = { headers: encabezadosApi({ "Content-Type": "application/json", "X-Empleado-Id": String(sesion.id) }), cache: "no-store" as const, signal: AbortSignal.any([cancelacion.signal, AbortSignal.timeout(55000)]) };
-    // Las lecturas se preparan en paralelo; no se entregan sin validar ambos resultados.
-    // Las escrituras conservan la autorización previa, antes de contactar su endpoint.
+    // Las lecturas se preparan en paralelo y reutilizan el contexto reciente (10 s) deduplicando solicitudes concurrentes.
+    // Las escrituras SIEMPRE validan permisos en vivo en Render antes de contactar su endpoint.
     const [contexto, lectura] = request.method === "GET"
-      ? await Promise.all([consultarApi("/api/auth/contexto", sesion), fetch(destino, opciones)])
-      : [await consultarApi("/api/auth/contexto", sesion), null];
+      ? await Promise.all([consultarContextoAuth(sesion, false), fetch(destino, opciones)])
+      : [await consultarContextoAuth(sesion, true), null];
     const permisos: string[] = Array.isArray(contexto.permisos) ? contexto.permisos.map((p: string | { codigo: string }) => typeof p === "string" ? p : p.codigo) : [];
     if (permiso && !permisos.includes(permiso)) return Response.json({ mensaje: "Tu cuenta no tiene permiso para realizar esta operación." }, { status: 403 });
     let cuerpo: unknown;
     if (request.method !== "GET") {
+      invalidarContextoAuth(sesion);
       // Algunas acciones (iniciar, reactivar, retiro…) no llevan cuerpo.
       const texto = await request.text();
       if (texto) { try { cuerpo = JSON.parse(texto); } catch { return Response.json({ mensaje: "Revisa los datos enviados." }, { status: 400 }); } }
@@ -58,3 +59,5 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
 export const GET = atender;
 export const POST = atender;
 export const PUT = atender;
+export const PATCH = atender;
+export const DELETE = atender;

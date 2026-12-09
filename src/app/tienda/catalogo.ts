@@ -147,7 +147,7 @@ let promesaCatalogoApi: Promise<{ productos: ProductoTienda[]; promociones: Prom
 async function cargarCatalogoApi(forzar = false) {
   if (!forzar && cacheCatalogoApi) return cacheCatalogoApi;
   if (!forzar && promesaCatalogoApi) return promesaCatalogoApi;
-  promesaCatalogoApi = fetch("/api/catalogo", { cache: "no-store" })
+  promesaCatalogoApi = fetch(forzar ? "/api/catalogo?fresco=1" : "/api/catalogo", forzar ? { cache: "no-store" } : undefined)
     .then(async (r) => {
       if (!r.ok) throw new Error("No se pudo consultar el catálogo en el servidor.");
       const datos = await r.json();

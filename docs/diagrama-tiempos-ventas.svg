@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="720" viewBox="0 0 1400 720">
+  <defs>
+    <marker id="flecha-arriba" viewBox="0 0 10 10" refX="5" refY="2" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 9 L 5 1 L 9 9 z" fill="#333333" />
+    </marker>
+    <marker id="flecha-abajo" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="0">
+      <path d="M 1 1 L 5 9 L 9 1 z" fill="#333333" />
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; fill: #222222; }
+    .marco { fill: #ffffff; stroke: #444444; stroke-width: 1.5; }
+    .pestana { fill: #f4f6f8; stroke: #444444; stroke-width: 1.5; }
+    .titulo { font-size: 13px; font-weight: 700; }
+    .carril { fill: #ffffff; stroke: #b8c2cc; stroke-width: 1; }
+    .caja-actor { fill: #f4f6f8; stroke: #667085; stroke-width: 1.2; }
+    .nombre-actor { font-size: 13px; font-weight: 700; text-anchor: middle; }
+    .sub-actor { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .estado-izq { font-size: 11px; fill: #333333; text-anchor: end; }
+    .guia-h { stroke: #d9e0e6; stroke-width: 1; stroke-dasharray: 3,3; }
+    .guia-t { stroke: #e3e8ee; stroke-width: 1; stroke-dasharray: 4,4; }
+    .linea-pedido { fill: none; stroke: #1f4e79; stroke-width: 2.2; stroke-linejoin: miter; }
+    .punto-pedido { fill: #1f4e79; }
+    .espera { stroke: #777777; stroke-width: 1.3; stroke-dasharray: 5,4; }
+    .txt-espera { font-size: 11px; fill: #555555; text-anchor: middle; }
+    .hex-neutro { fill: #f7f9fb; stroke: #555555; stroke-width: 1.2; }
+    .hex-azul { fill: #edf3f8; stroke: #1f4e79; stroke-width: 1.2; }
+    .hex-cafe { fill: #f9f4eb; stroke: #8a5a2b; stroke-width: 1.2; }
+    .hex-verde { fill: #eef7f1; stroke: #2e6f40; stroke-width: 1.2; }
+    .txt-hex { font-size: 11px; fill: #222222; text-anchor: middle; }
+    .txt-hex-sub { font-size: 9.5px; fill: #555555; text-anchor: middle; }
+    .flecha { stroke: #333333; stroke-width: 1.2; fill: none; }
+    .lbl-flecha { font-size: 10.5px; fill: #222222; }
+    .cota { stroke: #555555; stroke-width: 1; fill: none; }
+    .txt-cota { font-size: 10.5px; fill: #444444; text-anchor: middle; }
+    .eje-t { stroke: #222222; stroke-width: 1.5; }
+    .t-marca { font-size: 11px; font-weight: 700; text-anchor: middle; }
+    .t-evento { font-size: 10.5px; fill: #555555; text-anchor: middle; }
+    .nota { fill: #fffdf0; stroke: #999999; stroke-width: 1; }
+    .nota-titulo { font-size: 11.5px; font-weight: 700; fill: #222222; }
+    .nota-txt { font-size: 11px; fill: #333333; }
+  </style>
+
+  <!-- Marco UML 2.5 -->
+  <rect class="marco" x="16" y="16" width="1368" height="688" />
+  <polygon class="pestana" points="16,16 445,16 445,36 431,48 16,48" />
+  <text class="titulo" x="28" y="37"><tspan font-weight="700">sd</tspan> Módulo de Ventas: Pedido, Venta y Pago QR - Bajo Cero</text>
+
+  <!-- Contenedores de líneas de vida -->
+  <rect class="carril" x="28" y="60" width="1344" height="184" />
+  <rect class="carril" x="28" y="254" width="1344" height="110" />
+  <rect class="carril" x="28" y="374" width="1344" height="110" />
+
+  <!-- Cajas de líneas de vida -->
+  <rect class="caja-actor" x="40" y="122" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="147">:Pedido</text>
+  <text class="sub-actor" x="117" y="165">Pedido del cliente</text>
+
+  <rect class="caja-actor" x="40" y="280" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="305">:Venta</text>
+  <text class="sub-actor" x="117" y="323">Registro comercial</text>
+
+  <rect class="caja-actor" x="40" y="400" width="155" height="58" rx="3" />
+  <text class="nombre-actor" x="117" y="425">:Pago / Comprobante</text>
+  <text class="sub-actor" x="117" y="443">Cobro QR y emisión</text>
+
+  <!-- Etiquetas de estados (:Pedido) -->
+  <text class="estado-izq" x="342" y="118">Entregado</text>
+  <text class="estado-izq" x="342" y="154">Listo para entrega</text>
+  <text class="estado-izq" x="342" y="190">En preparación</text>
+  <text class="estado-izq" x="342" y="226">Confirmado</text>
+
+  <!-- Guías horizontales de estado (:Pedido) -->
+  <line class="guia-h" x1="352" y1="114" x2="1366" y2="114" />
+  <line class="guia-h" x1="352" y1="150" x2="1366" y2="150" />
+  <line class="guia-h" x1="352" y1="186" x2="1366" y2="186" />
+  <line class="guia-h" x1="352" y1="222" x2="1366" y2="222" />
+
+  <!-- Guías verticales de tiempo -->
+  <!-- t0=355, t1=490, t2=635, t3=785, t4=945, t5=1145, t6=1275 -->
+  <line class="guia-t" x1="355" y1="60" x2="355" y2="524" />
+  <line class="guia-t" x1="490" y1="60" x2="490" y2="524" />
+  <line class="guia-t" x1="635" y1="60" x2="635" y2="524" />
+  <line class="guia-t" x1="785" y1="60" x2="785" y2="524" />
+  <line class="guia-t" x1="945" y1="60" x2="945" y2="524" />
+  <line class="guia-t" x1="1145" y1="60" x2="1145" y2="524" />
+  <line class="guia-t" x1="1275" y1="60" x2="1275" y2="524" />
+
+  <!-- Restricciones de duración UML -->
+  <path class="cota" d="M 355,86 L 355,78 L 490,78 L 490,86" />
+  <text class="txt-cota" x="422" y="74">{&#8804; 1 min}</text>
+
+  <path class="cota" d="M 490,86 L 490,78 L 785,78 L 785,86" />
+  <text class="txt-cota" x="637" y="74">{&#8804; 10 min · revisión QR}</text>
+
+  <path class="cota" d="M 785,86 L 785,78 L 1145,78 L 1145,86" />
+  <text class="txt-cota" x="965" y="74">{&#8804; 30 min · preparación y entrega}</text>
+
+  <!-- 1. Línea escalonada :Pedido -->
+  <polyline class="linea-pedido" points="355,222 785,222 785,186 945,186 945,150 1145,150 1145,114 1364,114" />
+  <circle class="punto-pedido" cx="355" cy="222" r="3" />
+  <circle class="punto-pedido" cx="785" cy="186" r="3" />
+  <circle class="punto-pedido" cx="945" cy="150" r="3" />
+  <circle class="punto-pedido" cx="1145" cy="114" r="3" />
+
+  <!-- 2. Línea concisa :Venta (y=309, h=48 -> 285..333) -->
+  <line class="espera" x1="355" y1="309" x2="490" y2="309" />
+  <text class="txt-espera" x="422" y="302">Sin venta</text>
+
+  <polygon class="hex-neutro" points="490,309 498,285 1137,285 1145,309 1137,333 498,333" />
+  <text class="txt-hex" x="1045" y="306">Venta pendiente</text>
+  <text class="txt-hex-sub" x="1045" y="321">(stock reservado)</text>
+
+  <polygon class="hex-verde" points="1145,309 1153,285 1356,285 1364,309 1356,333 1153,333" />
+  <text class="txt-hex" x="1254" y="306">Venta confirmada</text>
+  <text class="txt-hex-sub" x="1254" y="321">(emite comprobante)</text>
+
+  <!-- 3. Línea concisa :Pago / Comprobante (y=429, h=48 -> 405..453) -->
+  <line class="espera" x1="355" y1="429" x2="635" y2="429" />
+  <text class="txt-espera" x="495" y="422">Sin pago registrado</text>
+
+  <polygon class="hex-cafe" points="635,429 643,405 777,405 785,429 777,453 643,453" />
+  <text class="txt-hex" x="710" y="426">QR en revisión</text>
+  <text class="txt-hex-sub" x="710" y="441">(no reduce saldo)</text>
+
+  <polygon class="hex-verde" points="785,429 793,405 1267,405 1275,429 1267,453 793,453" />
+  <text class="txt-hex" x="1045" y="426">Pago confirmado</text>
+  <text class="txt-hex-sub" x="1045" y="441">(saldo en Bs 0)</text>
+
+  <polygon class="hex-azul" points="1275,429 1283,405 1356,405 1364,429 1356,453 1283,453" />
+  <text class="txt-hex" x="1320" y="426">Comprob.</text>
+  <text class="txt-hex-sub" x="1320" y="441">enviado</text>
+
+  <!-- Flechas de transición entre líneas de vida -->
+  <!-- t1: crearVenta() -->
+  <line class="flecha" x1="490" y1="224" x2="490" y2="282" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="497" y="274">crearVenta()</text>
+
+  <!-- t2: registrarPagoQR() -->
+  <line class="flecha" x1="635" y1="224" x2="635" y2="402" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="642" y="394">registrarPagoQR()</text>
+
+  <!-- t3: aprobarPagoQR() -->
+  <line class="flecha" x1="785" y1="405" x2="785" y2="193" marker-end="url(#flecha-arriba)" />
+  <text class="lbl-flecha" x="792" y="394">aprobarPagoQR()</text>
+
+  <!-- t5: confirmarVenta() -->
+  <line class="flecha" x1="1145" y1="116" x2="1145" y2="282" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="1152" y="274">confirmarVenta()</text>
+
+  <!-- t6: enviarComprobante() -->
+  <line class="flecha" x1="1275" y1="333" x2="1275" y2="402" marker-end="url(#flecha-abajo)" />
+  <text class="lbl-flecha" x="1268" y="394" text-anchor="end">enviarComprobante()</text>
+
+  <!-- Eje de tiempo -->
+  <line class="eje-t" x1="348" y1="524" x2="1364" y2="524" />
+  <text x="340" y="528" font-size="11.5" font-weight="700" text-anchor="end">Tiempo</text>
+
+  <line class="eje-t" x1="355" y1="519" x2="355" y2="529" />
+  <line class="eje-t" x1="490" y1="519" x2="490" y2="529" />
+  <line class="eje-t" x1="635" y1="519" x2="635" y2="529" />
+  <line class="eje-t" x1="785" y1="519" x2="785" y2="529" />
+  <line class="eje-t" x1="945" y1="519" x2="945" y2="529" />
+  <line class="eje-t" x1="1145" y1="519" x2="1145" y2="529" />
+  <line class="eje-t" x1="1275" y1="519" x2="1275" y2="529" />
+
+  <text class="t-marca" x="355" y="545">t0 (0m)</text>
+  <text class="t-evento" x="355" y="561">Pedido web</text>
+
+  <text class="t-marca" x="490" y="545">t1 (1m)</text>
+  <text class="t-evento" x="490" y="561">Crear venta</text>
+
+  <text class="t-marca" x="635" y="545">t2 (3m)</text>
+  <text class="t-evento" x="635" y="561">Sube QR</text>
+
+  <text class="t-marca" x="785" y="545">t3 (10m)</text>
+  <text class="t-evento" x="785" y="561">Aprueba QR</text>
+
+  <text class="t-marca" x="945" y="545">t4 (20m)</text>
+  <text class="t-evento" x="945" y="561">Prepara</text>
+
+  <text class="t-marca" x="1145" y="545">t5 (40m)</text>
+  <text class="t-evento" x="1145" y="561">Confirma venta</text>
+
+  <text class="t-marca" x="1275" y="545">t6 (42m)</text>
+  <text class="t-evento" x="1275" y="561">Comprobante</text>
+
+  <!-- Nota UML clásica inferior -->
+  <polygon class="nota" points="32,592 1354,592 1368,606 1368,688 32,688" />
+  <polyline fill="none" stroke="#999999" stroke-width="1" points="1354,592 1354,606 1368,606" />
+  <text class="nota-titulo" x="46" y="614">Excepciones del módulo de ventas:</text>
+  <text class="nota-txt" x="46" y="636">• Pago QR rechazado (t3): el pago pasa a Rechazado con motivo y la venta sigue Pendiente hasta recibir un nuevo pago o cancelar.</text>
+  <text class="nota-txt" x="46" y="655">• Cancelación antes de entregar (t5): la venta pasa a Cancelada, libera la reserva y, si hubo pago confirmado, genera reembolso pendiente.</text>
+  <text class="nota-txt" x="46" y="674">• Venta a crédito autorizada: al confirmar la venta (t5) se generan las cuotas y su fecha de vencimiento sin requerir pago previo al contado.</text>
+</svg>

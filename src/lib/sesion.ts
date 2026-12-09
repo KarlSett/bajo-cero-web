@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { cifrarSesion, descifrarSesion } from "./cookie-sesion";
+import { invalidarCacheServidor, obtenerConCache } from "./cache-servidor";
 
 export type Sesion = {
   tipo: "cliente" | "empleado";
@@ -13,11 +14,13 @@ export type Sesion = {
 
 const nombreCookie = "bajocero-sesion";
 const duracion = 8 * 60 * 60;
+const claveContexto = (sesion: Pick<Sesion, "tipo" | "id">) => `auth:contexto:${sesion.tipo}:${sesion.id}`;
 
 export async function guardarSesion(sesion: Sesion) {
   const jar = await cookies();
   const valor = cifrarSesion(sesion, Date.now() + duracion * 1000);
   jar.set(nombreCookie, valor, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: duracion });
+  invalidarCacheServidor(claveContexto(sesion));
 }
 
 export async function leerSesion(): Promise<Sesion | null> {
@@ -29,6 +32,9 @@ export async function leerSesion(): Promise<Sesion | null> {
 
 export async function cerrarSesion() {
   const jar = await cookies();
+  const actual = jar.get(nombreCookie)?.value;
+  const identidad = actual ? descifrarSesion(actual) : null;
+  if (identidad) invalidarCacheServidor(claveContexto(identidad));
   jar.delete(nombreCookie);
 }
 
@@ -48,4 +54,27 @@ export async function consultarApi(ruta: string, sesion: Sesion) {
   const datos = await respuesta.json().catch(() => ({}));
   if (!respuesta.ok) throw Object.assign(new Error(datos.detail || datos.mensaje || "No se pudieron cargar los datos. Inténtalo nuevamente."), { estado: respuesta.status });
   return datos;
+}
+
+/**
+ * Consulta /api/auth/contexto deduplicando peticiones simultáneas del mismo actor.
+ * En lecturas (forzar=false) reutiliza el contexto por 10 s fuera de pruebas; en escrituras (forzar=true) siempre valida en vivo.
+ */
+export async function consultarContextoAuth(sesion: Sesion, forzar = false) {
+  const clave = claveContexto(sesion);
+  const ttlMs = process.env.NODE_ENV === "test" || forzar ? 0 : 10_000;
+  try {
+    const { valor } = await obtenerConCache(clave, () => consultarApi("/api/auth/contexto", sesion), {
+      ttlMs,
+      forzar,
+    });
+    return valor as { permisos?: (string | { codigo: string })[]; roles?: (string | { nombre: string })[] };
+  } catch (e) {
+    invalidarCacheServidor(clave);
+    throw e;
+  }
+}
+
+export function invalidarContextoAuth(sesion: Pick<Sesion, "tipo" | "id">) {
+  invalidarCacheServidor(claveContexto(sesion));
 }

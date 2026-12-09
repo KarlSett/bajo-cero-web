@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { leerSesion, consultarApi } from "@/lib/sesion";
 import Marco from "../tienda/marco";
 import { moneda } from "../tienda/datos";
 import styles from "../tienda/tienda.module.css";
+
+export const metadata: Metadata = { title: "Historial de compras", robots: { index: false, follow: false } };
 export default async function Compras() {
   const sesion = await leerSesion();
   if (!sesion) redirect("/login");

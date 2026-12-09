@@ -54,15 +54,9 @@ const hoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/La
 
 export function ComprasReal({ permisos }: { permisos: string[] }) {
   const { filas, cargando, error, recargar } = useLista<Compra>("compras");
-  const enviar = useEnviar();
-  const proveedores = useOpciones<Proveedor>("proveedores", x => x.proveedorId, x => x.razonSocial);
-  const insumosLista = useLista<Insumo>("insumos").filas;
-  const almacenes = useOpciones<Almacen>("almacenes", x => x.almacenamientoId, x => x.nombre);
   const [crear, setCrear] = useState(false);
   const [detalleId, setDetalleId] = useState<number | null>(null);
   const [aviso, setAviso] = useState("");
-  const [lineas, setLineas] = useState<LineaEditable[]>([{ id: "", cantidad: "", costo: "" }]);
-  const opcionesInsumo: Opcion[] = insumosLista.map(i => [i.insumoId, `${i.nombre} (${i.unidadMedida})`]);
 
   return (
     <section className={base.surface}>
@@ -75,7 +69,7 @@ export function ComprasReal({ permisos }: { permisos: string[] }) {
           buscar={x => `${x.pedidoCompraId ?? x.pedidoId ?? ""} ${x.proveedor ?? ""} ${x.estado}`}
           vacio="Todavía no hay compras registradas."
           accion={permisos.includes("compras.crear") && (
-            <Boton tipo="principal" onClick={() => { setLineas([{ id: "", cantidad: "", costo: "" }]); setCrear(true); }}>
+            <Boton tipo="principal" onClick={() => setCrear(true)}>
               + Nueva compra
             </Boton>
           )}
@@ -98,42 +92,15 @@ export function ComprasReal({ permisos }: { permisos: string[] }) {
       )}
 
       {crear && (
-        <Dialogo titulo="Nueva orden de compra" cerrar={() => setCrear(false)}>
-          <Formulario
-            boton="Registrar compra"
-            cancelar={() => setCrear(false)}
-            guardar={async v => {
-              const validas = lineas.filter(l => Number(l.id) > 0 && Number(l.cantidad) > 0);
-              if (!validas.length) throw new Error("Agrega al menos un insumo con cantidad mayor a cero.");
-              await enviar("POST", "compras", {
-                proveedorId: Number(v.texto("proveedorId")),
-                fechaPedido: v.texto("fechaPedido"),
-                fechaRecepcionEsperada: v.texto("fechaRecepcionEsperada") || null,
-                observaciones: v.texto("observaciones") || null,
-                lineas: validas.map(l => ({
-                  insumoId: Number(l.id),
-                  cantidad: Number(l.cantidad),
-                  costoUnitario: Number(l.costo || 0),
-                })),
-              });
-              setCrear(false);
-              setAviso("Orden de compra registrada.");
-              recargar();
-            }}
-          >
-            <Lista titulo="Proveedor" nombre="proveedorId" vacia="Elegir proveedor" opciones={proveedores} />
-            <Texto titulo="Fecha de pedido" nombre="fechaPedido" type="date" valor={hoy()} required />
-            <Texto titulo="Recepción esperada" nombre="fechaRecepcionEsperada" type="date" valor={hoy()} />
-            <Area titulo="Observaciones" nombre="observaciones" />
-            <EditorLineas opciones={opcionesInsumo} lineas={lineas} cambiar={setLineas} conCosto />
-          </Formulario>
-        </Dialogo>
+        <CrearCompraModal
+          cerrar={() => setCrear(false)}
+          listo={() => { setCrear(false); setAviso("Orden de compra registrada."); recargar(); }}
+        />
       )}
 
       {detalleId !== null && (
         <DetalleCompra
           id={detalleId}
-          almacenes={almacenes}
           puedeRecibir={permisos.includes("compras.recibir")}
           cerrar={() => setDetalleId(null)}
           listo={() => { setAviso("Recepción registrada."); recargar(); }}
@@ -143,12 +110,52 @@ export function ComprasReal({ permisos }: { permisos: string[] }) {
   );
 }
 
+function CrearCompraModal({ cerrar, listo }: { cerrar: () => void; listo: () => void }) {
+  const enviar = useEnviar();
+  const proveedores = useOpciones<Proveedor>("proveedores", x => x.proveedorId, x => x.razonSocial);
+  const insumosLista = useLista<Insumo>("insumos").filas;
+  const [lineas, setLineas] = useState<LineaEditable[]>([{ id: "", cantidad: "", costo: "" }]);
+  const opcionesInsumo: Opcion[] = insumosLista.map(i => [i.insumoId, `${i.nombre} (${i.unidadMedida})`]);
+
+  return (
+    <Dialogo titulo="Nueva orden de compra" cerrar={cerrar}>
+      <Formulario
+        boton="Registrar compra"
+        cancelar={cerrar}
+        guardar={async v => {
+          const validas = lineas.filter(l => Number(l.id) > 0 && Number(l.cantidad) > 0);
+          if (!validas.length) throw new Error("Agrega al menos un insumo con cantidad mayor a cero.");
+          await enviar("POST", "compras", {
+            proveedorId: Number(v.texto("proveedorId")),
+            fechaPedido: v.texto("fechaPedido"),
+            fechaRecepcionEsperada: v.texto("fechaRecepcionEsperada") || null,
+            observaciones: v.texto("observaciones") || null,
+            lineas: validas.map(l => ({
+              insumoId: Number(l.id),
+              cantidad: Number(l.cantidad),
+              costoUnitario: Number(l.costo || 0),
+            })),
+          });
+          listo();
+        }}
+      >
+        <Lista titulo="Proveedor" nombre="proveedorId" vacia="Elegir proveedor" opciones={proveedores} />
+        <Texto titulo="Fecha de pedido" nombre="fechaPedido" type="date" valor={hoy()} required />
+        <Texto titulo="Recepción esperada" nombre="fechaRecepcionEsperada" type="date" valor={hoy()} />
+        <Area titulo="Observaciones" nombre="observaciones" />
+        <EditorLineas opciones={opcionesInsumo} lineas={lineas} cambiar={setLineas} conCosto />
+      </Formulario>
+    </Dialogo>
+  );
+}
+
 function DetalleCompra({
-  id, almacenes, puedeRecibir, cerrar, listo,
+  id, puedeRecibir, cerrar, listo,
 }: {
-  id: number; almacenes: Opcion[]; puedeRecibir: boolean; cerrar: () => void; listo: () => void;
+  id: number; puedeRecibir: boolean; cerrar: () => void; listo: () => void;
 }) {
   const enviar = useEnviar();
+  const almacenes = useOpciones<Almacen>("almacenes", x => x.almacenamientoId, x => x.nombre);
   const detalleQ = useConsulta<CompraDetalle | null>(`compras/${id}`, null);
   const recQ = useConsulta<Recepcion[] | { items: Recepcion[] }>(`compras/${id}/recepciones`, []);
   const [cantidades, setCantidades] = useState<Record<number, number>>({});
@@ -258,9 +265,6 @@ export function ProduccionReal({ permisos }: { permisos: string[] }) {
 function OrdenesProduccion({ permisos }: { permisos: string[] }) {
   const { filas, cargando, error, recargar } = useLista<Orden>("produccion/ordenes");
   const enviar = useEnviar();
-  const productos = useOpciones<Producto>("productos", x => x.productoId, x => x.nombre);
-  const almacenes = useOpciones<Almacen>("almacenes", x => x.almacenamientoId, x => x.nombre);
-  const insumos = useOpciones<Insumo>("insumos", x => x.insumoId, x => `${x.nombre} (${x.unidadMedida})`);
   const [crear, setCrear] = useState(false);
   const [ordenId, setOrdenId] = useState<number | null>(null);
   const [aviso, setAviso] = useState("");
@@ -292,7 +296,6 @@ function OrdenesProduccion({ permisos }: { permisos: string[] }) {
 
       {crear && (
         <CrearOrdenModal
-          productos={productos}
           cerrar={() => setCrear(false)}
           guardar={async payload => {
             await enviar("POST", "produccion/ordenes", payload);
@@ -306,8 +309,6 @@ function OrdenesProduccion({ permisos }: { permisos: string[] }) {
       {ordenId !== null && (
         <DetalleOrden
           ordenId={ordenId}
-          almacenes={almacenes}
-          insumos={insumos}
           puedeEjecutar={permisos.includes("produccion.ejecutar")}
           cerrar={() => setOrdenId(null)}
           listo={msg => { setAviso(msg); recargar(); }}
@@ -318,19 +319,21 @@ function OrdenesProduccion({ permisos }: { permisos: string[] }) {
 }
 
 function CrearOrdenModal({
-  productos, cerrar, guardar,
+  cerrar, guardar,
 }: {
-  productos: Opcion[]; cerrar: () => void; guardar: (cuerpo: Record<string, unknown>) => Promise<void>;
+  cerrar: () => void; guardar: (cuerpo: Record<string, unknown>) => Promise<void>;
 }) {
   const api = useApiPersonal();
-  const [prodId, setProdId] = useState<string>(productos[0] ? String(productos[0][0]) : "");
+  const productos = useOpciones<Producto>("productos", x => x.productoId, x => x.nombre);
+  const [prodId, setProdId] = useState<string>("");
+  const prodSeleccionado = prodId || (productos[0] ? String(productos[0][0]) : "");
   const [cantidad, setCantidad] = useState(50);
   const [reqs, setReqs] = useState<{ insumoId: number; insumo?: string; nombre?: string; cantidadRequerida?: number; cantidad?: number }[]>([]);
 
   useEffect(() => {
-    if (!prodId || cantidad <= 0) return;
+    if (!prodSeleccionado || cantidad <= 0) return;
     let activo = true;
-    api<unknown>(`produccion/requerimientos?productoId=${prodId}&cantidad=${cantidad}`)
+    api<unknown>(`produccion/requerimientos?productoId=${prodSeleccionado}&cantidad=${cantidad}`)
       .then(res => {
         if (!activo) return;
         const lista = Array.isArray(res) ? res : (res as { items?: unknown[]; insumos?: unknown[] })?.items ?? (res as { insumos?: unknown[] })?.insumos ?? [];
@@ -338,7 +341,7 @@ function CrearOrdenModal({
       })
       .catch(() => { if (activo) setReqs([]); });
     return () => { activo = false; };
-  }, [prodId, cantidad, api]);
+  }, [prodSeleccionado, cantidad, api]);
 
   return (
     <Dialogo titulo="Nueva orden de producción" cerrar={cerrar}>
@@ -347,13 +350,13 @@ function CrearOrdenModal({
         cancelar={cerrar}
         guardar={async v => {
           await guardar({
-            productoId: Number(prodId),
+            productoId: Number(prodSeleccionado),
             cantidadPlanificada: cantidad,
             observaciones: v.texto("observaciones") || null,
           });
         }}
       >
-        <Lista titulo="Producto" nombre="productoId" vacia="Elegir producto" valor={prodId} opciones={productos} onChange={e => setProdId(e.target.value)} />
+        <Lista titulo="Producto" nombre="productoId" vacia="Elegir producto" valor={prodSeleccionado} opciones={productos} onChange={e => setProdId(e.target.value)} />
         <Numero titulo="Cantidad planificada" nombre="cantidadPlanificada" valor={cantidad} min={1} onChange={e => setCantidad(Number(e.target.value) || 0)} />
         <Area titulo="Observaciones" nombre="observaciones" />
         {reqs.length > 0 && (
@@ -374,12 +377,14 @@ function CrearOrdenModal({
 }
 
 function DetalleOrden({
-  ordenId, almacenes, insumos, puedeEjecutar, cerrar, listo,
+  ordenId, puedeEjecutar, cerrar, listo,
 }: {
-  ordenId: number; almacenes: Opcion[]; insumos: Opcion[]; puedeEjecutar: boolean; cerrar: () => void; listo: (m: string) => void;
+  ordenId: number; puedeEjecutar: boolean; cerrar: () => void; listo: (m: string) => void;
 }) {
   const api = useApiPersonal();
   const enviar = useEnviar();
+  const almacenes = useOpciones<Almacen>("almacenes", x => x.almacenamientoId, x => x.nombre);
+  const insumos = useOpciones<Insumo>("insumos", x => x.insumoId, x => `${x.nombre} (${x.unidadMedida})`);
   const ordenQ = useConsulta<Orden | null>(`produccion/ordenes/${ordenId}`, null);
   const orden = ordenQ.datos;
   const [formatos, setFormatos] = useState<Opcion[]>([]);
@@ -568,16 +573,7 @@ function RecetasProducto({ permisos }: { permisos: string[] }) {
 /* ---------- Inventario con ajustes, exclusión de vencidos y conversiones ---------- */
 
 export function InventarioReal({ permisos }: { permisos: string[] }) {
-  const enviar = useEnviar();
   const [aviso, setAviso] = useState("");
-  const lotesQ = useLista<Lote>("inventario/lotes");
-  const existQ = useLista<Existencia>("inventario/existencias");
-  const insumos = useOpciones<Insumo>("insumos", x => x.insumoId, x => `${x.nombre} (${x.unidadMedida})`);
-  const almacenes = useOpciones<Almacen>("almacenes", x => x.almacenamientoId, x => x.nombre);
-  const [excluirLote, setExcluirLote] = useState<Lote | null>(null);
-  const [ajustarProd, setAjustarProd] = useState<Existencia | null>(null);
-  const [convertir, setConvertir] = useState<Existencia | null>(null);
-
   const tabs = [
     "Lotes",
     "Existencias",
@@ -590,63 +586,8 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
       {aviso && <p className={base.success} role="status">{aviso}</p>}
       <Pestanas opciones={tabs}>
         {p => {
-          if (p === "Lotes") {
-            return (
-              <>
-                <Estado cargando={lotesQ.cargando} error={lotesQ.error} recargar={lotesQ.recargar} />
-                {!lotesQ.cargando && !lotesQ.error && (
-                  <Tabla
-                    filas={lotesQ.filas}
-                    clave={x => x.loteId}
-                    buscar={x => `${x.codigoLote} ${x.producto}`}
-                    vacio="No hay lotes registrados."
-                    columnas={[
-                      { titulo: "Lote", celda: x => <><strong>{x.codigoLote}</strong><br /><small>{x.producto}</small></> },
-                      { titulo: "Elaborado", celda: x => fecha(x.fechaElaboracion) },
-                      { titulo: "Vence", celda: x => <>{fecha(x.fechaVencimiento)}{x.vencido ? <> {estado("vencido")}</> : x.proximoAVencer ? <> {estado("pendiente")}</> : null}</> },
-                      { titulo: "Disponible", celda: x => numero(x.disponible), numero: true },
-                      { titulo: "Reservado", celda: x => numero(x.reservado), numero: true },
-                      { titulo: "No apto", celda: x => numero(x.noApta), numero: true },
-                      ...(permisos.includes("inventario.ajustar")
-                        ? [{ titulo: "", celda: (x: Lote) => <Boton tipo="peligro" onClick={() => setExcluirLote(x)}>Excluir</Boton> }]
-                        : []),
-                    ]}
-                  />
-                )}
-              </>
-            );
-          }
-          if (p === "Existencias") {
-            return (
-              <>
-                <Estado cargando={existQ.cargando} error={existQ.error} recargar={existQ.recargar} />
-                {!existQ.cargando && !existQ.error && (
-                  <Tabla
-                    filas={existQ.filas}
-                    clave={x => `${x.loteId}-${x.formatoId}-${x.almacenamientoId}`}
-                    buscar={x => `${x.producto ?? ""} ${x.codigoLote ?? ""} ${x.formato ?? ""} ${x.almacen ?? ""}`}
-                    vacio="No hay existencias registradas."
-                    columnas={[
-                      { titulo: "Producto / Lote", celda: x => <><strong>{x.producto ?? `Lote #${x.loteId}`}</strong><br /><small>{x.codigoLote ?? `Lote ${x.loteId}`}</small></> },
-                      { titulo: "Formato", celda: x => x.formato ?? `#${x.formatoId}` },
-                      { titulo: "Almacén", celda: x => x.almacen ?? `#${x.almacenamientoId}` },
-                      { titulo: "Disponible", celda: x => numero(x.disponible ?? x.cantidad ?? 0), numero: true },
-                      { titulo: "Reservado", celda: x => numero(x.reservado ?? 0), numero: true },
-                      {
-                        titulo: "",
-                        celda: x => (
-                          <div className={base.actions}>
-                            {permisos.includes("inventario.ajustar") && <Boton onClick={() => setAjustarProd(x)}>Ajustar</Boton>}
-                            {permisos.includes("inventario.convertir") && <Boton onClick={() => setConvertir(x)}>Convertir</Boton>}
-                          </div>
-                        ),
-                      },
-                    ]}
-                  />
-                )}
-              </>
-            );
-          }
+          if (p === "Lotes") return <TabLotes permisos={permisos} avisar={setAviso} />;
+          if (p === "Existencias") return <TabExistencias permisos={permisos} avisar={setAviso} />;
           if (p === "Movimientos") {
             return (
               <ModuloLista<Record<string, unknown>>
@@ -663,28 +604,39 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
               />
             );
           }
-          return (
-            <Formulario
-              boton="Registrar ajuste de insumo"
-              guardar={async v => {
-                await enviar("POST", "inventario/ajustes/insumo", {
-                  insumoId: Number(v.texto("insumoId")),
-                  almacenamientoId: Number(v.texto("almacenamientoId")),
-                  cantidadResultante: v.numero("cantidadResultante"),
-                  motivo: v.texto("motivo"),
-                });
-                setAviso("Ajuste de insumo registrado.");
-              }}
-            >
-              <Lista titulo="Insumo" nombre="insumoId" vacia="Elegir insumo" opciones={insumos} />
-              <Lista titulo="Almacén" nombre="almacenamientoId" vacia="Elegir almacén" opciones={almacenes} />
-              <Numero titulo="Cantidad resultante" nombre="cantidadResultante" decimales />
-              <Area titulo="Motivo" nombre="motivo" required />
-            </Formulario>
-          );
+          return <TabAjusteInsumo avisar={setAviso} />;
         }}
       </Pestanas>
+    </section>
+  );
+}
 
+function TabLotes({ permisos, avisar }: { permisos: string[]; avisar: (m: string) => void }) {
+  const enviar = useEnviar();
+  const lotesQ = useLista<Lote>("inventario/lotes");
+  const [excluirLote, setExcluirLote] = useState<Lote | null>(null);
+  return (
+    <>
+      <Estado cargando={lotesQ.cargando} error={lotesQ.error} recargar={lotesQ.recargar} />
+      {!lotesQ.cargando && !lotesQ.error && (
+        <Tabla
+          filas={lotesQ.filas}
+          clave={x => x.loteId}
+          buscar={x => `${x.codigoLote} ${x.producto}`}
+          vacio="No hay lotes registrados."
+          columnas={[
+            { titulo: "Lote", celda: x => <><strong>{x.codigoLote}</strong><br /><small>{x.producto}</small></> },
+            { titulo: "Elaborado", celda: x => fecha(x.fechaElaboracion) },
+            { titulo: "Vence", celda: x => <>{fecha(x.fechaVencimiento)}{x.vencido ? <> {estado("vencido")}</> : x.proximoAVencer ? <> {estado("pendiente")}</> : null}</> },
+            { titulo: "Disponible", celda: x => numero(x.disponible), numero: true },
+            { titulo: "Reservado", celda: x => numero(x.reservado), numero: true },
+            { titulo: "No apto", celda: x => numero(x.noApta), numero: true },
+            ...(permisos.includes("inventario.ajustar")
+              ? [{ titulo: "", celda: (x: Lote) => <Boton tipo="peligro" onClick={() => setExcluirLote(x)}>Excluir</Boton> }]
+              : []),
+          ]}
+        />
+      )}
       {excluirLote && (
         <Confirmar
           titulo={`Excluir lote ${excluirLote.codigoLote}`}
@@ -694,13 +646,47 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
           cerrar={() => setExcluirLote(null)}
           aceptar={async () => {
             await enviar("POST", `inventario/lotes/${excluirLote.loteId}/excluir`);
-            setAviso(`Lote ${excluirLote.codigoLote} marcado como no apto.`);
+            avisar(`Lote ${excluirLote.codigoLote} marcado como no apto.`);
             lotesQ.recargar();
-            existQ.recargar();
           }}
         />
       )}
+    </>
+  );
+}
 
+function TabExistencias({ permisos, avisar }: { permisos: string[]; avisar: (m: string) => void }) {
+  const enviar = useEnviar();
+  const existQ = useLista<Existencia>("inventario/existencias");
+  const [ajustarProd, setAjustarProd] = useState<Existencia | null>(null);
+  const [convertir, setConvertir] = useState<Existencia | null>(null);
+  return (
+    <>
+      <Estado cargando={existQ.cargando} error={existQ.error} recargar={existQ.recargar} />
+      {!existQ.cargando && !existQ.error && (
+        <Tabla
+          filas={existQ.filas}
+          clave={x => `${x.loteId}-${x.formatoId}-${x.almacenamientoId}`}
+          buscar={x => `${x.producto ?? ""} ${x.codigoLote ?? ""} ${x.formato ?? ""} ${x.almacen ?? ""}`}
+          vacio="No hay existencias registradas."
+          columnas={[
+            { titulo: "Producto / Lote", celda: x => <><strong>{x.producto ?? `Lote #${x.loteId}`}</strong><br /><small>{x.codigoLote ?? `Lote ${x.loteId}`}</small></> },
+            { titulo: "Formato", celda: x => x.formato ?? `#${x.formatoId}` },
+            { titulo: "Almacén", celda: x => x.almacen ?? `#${x.almacenamientoId}` },
+            { titulo: "Disponible", celda: x => numero(x.disponible ?? x.cantidad ?? 0), numero: true },
+            { titulo: "Reservado", celda: x => numero(x.reservado ?? 0), numero: true },
+            {
+              titulo: "",
+              celda: x => (
+                <div className={base.actions}>
+                  {permisos.includes("inventario.ajustar") && <Boton onClick={() => setAjustarProd(x)}>Ajustar</Boton>}
+                  {permisos.includes("inventario.convertir") && <Boton onClick={() => setConvertir(x)}>Convertir</Boton>}
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
       {ajustarProd && (
         <Dialogo titulo="Ajustar existencia de producto" cerrar={() => setAjustarProd(null)}>
           <Formulario
@@ -715,7 +701,7 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
                 motivo: v.texto("motivo"),
               });
               setAjustarProd(null);
-              setAviso("Existencia ajustada.");
+              avisar("Existencia ajustada.");
               existQ.recargar();
             }}
           >
@@ -724,7 +710,6 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
           </Formulario>
         </Dialogo>
       )}
-
       {convertir && (
         <Dialogo titulo="Convertir formato dentro del lote" cerrar={() => setConvertir(null)}>
           <Formulario
@@ -739,7 +724,7 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
                 cantidadPaquetes: v.numero("cantidadPaquetes"),
               });
               setConvertir(null);
-              setAviso("Conversión registrada.");
+              avisar("Conversión registrada.");
               existQ.recargar();
             }}
           >
@@ -748,6 +733,31 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
           </Formulario>
         </Dialogo>
       )}
-    </section>
+    </>
+  );
+}
+
+function TabAjusteInsumo({ avisar }: { avisar: (m: string) => void }) {
+  const enviar = useEnviar();
+  const insumos = useOpciones<Insumo>("insumos", x => x.insumoId, x => `${x.nombre} (${x.unidadMedida})`);
+  const almacenes = useOpciones<Almacen>("almacenes", x => x.almacenamientoId, x => x.nombre);
+  return (
+    <Formulario
+      boton="Registrar ajuste de insumo"
+      guardar={async v => {
+        await enviar("POST", "inventario/ajustes/insumo", {
+          insumoId: Number(v.texto("insumoId")),
+          almacenamientoId: Number(v.texto("almacenamientoId")),
+          cantidadResultante: v.numero("cantidadResultante"),
+          motivo: v.texto("motivo"),
+        });
+        avisar("Ajuste de insumo registrado.");
+      }}
+    >
+      <Lista titulo="Insumo" nombre="insumoId" vacia="Elegir insumo" opciones={insumos} />
+      <Lista titulo="Almacén" nombre="almacenamientoId" vacia="Elegir almacén" opciones={almacenes} />
+      <Numero titulo="Cantidad resultante" nombre="cantidadResultante" decimales />
+      <Area titulo="Motivo" nombre="motivo" required />
+    </Formulario>
   );
 }

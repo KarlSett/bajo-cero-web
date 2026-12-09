@@ -1,7 +1,14 @@
-import { perfilesDemo, type PerfilDemo } from "./simulacion";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Loading from "../loading";
 import VistaDemo from "./vista-demo";
 
-export default async function PanelDemo({ searchParams }: { searchParams: Promise<{ perfil?: string; vista?: string; alta?: string }> }) {
-  const { perfil = "", vista, alta } = await searchParams;
-  return <VistaDemo perfil={perfil in perfilesDemo ? (perfil as PerfilDemo) : "admin"} vista={vista || "inicio"} alta={alta === "1"} />;
+export const metadata: Metadata = { title: "Panel de demostración", robots: { index: false, follow: false } };
+
+export default function PanelDemo() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <VistaDemo />
+    </Suspense>
+  );
 }
