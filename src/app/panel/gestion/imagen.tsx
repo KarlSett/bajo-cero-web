@@ -21,9 +21,18 @@ export async function prepararImagen(archivo: File): Promise<string> {
   return lienzo.toDataURL("image/webp", 0.82);
 }
 
-/** Las imágenes cargadas (data:) se muestran sin pasar por el optimizador de Next. */
+export function esImagenValida(src?: string | null): src is string {
+  if (!src) return false;
+  const limpio = src.trim();
+  return limpio.startsWith("/") || /^https?:\/\/.+/i.test(limpio) || limpio.startsWith("data:image/");
+}
+
+/** Las imágenes cargadas (data: o externas https://) se muestran sin pasar por el optimizador de Next. */
 export function Foto({ src, alt = "", lado = 48 }: { src: string; alt?: string; lado?: number }) {
-  return <Image className={s.foto} src={src} alt={alt} width={lado} height={lado} unoptimized={src.startsWith("data:")} />;
+  const limpio = src.trim();
+  if (!esImagenValida(limpio)) return null;
+  const sinOptimizar = limpio.startsWith("data:") || /^https?:\/\//i.test(limpio);
+  return <Image className={s.foto} src={limpio} alt={alt} width={lado} height={lado} unoptimized={sinOptimizar} />;
 }
 
 export function SubirImagen({ titulo, valor, cambiar, ayuda = "JPG, PNG o WebP de hasta 8 MB." }: {

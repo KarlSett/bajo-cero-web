@@ -84,3 +84,9 @@ export async function obtenerConCache<T>(
 export function invalidarCacheServidor(clave: string) {
   almacenamiento.delete(clave);
 }
+
+export function invalidarCachePrefijo(prefijo: string) {
+  for (const clave of almacenamiento.keys()) {
+    if (clave.startsWith(prefijo)) almacenamiento.delete(clave);
+  }
+}

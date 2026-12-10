@@ -1,3 +1,4 @@
+import { invalidarCachePrefijo } from "@/lib/cache-servidor";
 import { permisoDe } from "@/lib/contrato-api";
 import { cerrarSesion, consultarContextoAuth, encabezadosActor, invalidarContextoAuth, leerSesion } from "@/lib/sesion";
 
@@ -50,6 +51,10 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
     const datos = await respuesta.json().catch(() => ({}));
     if (respuesta.status === 401) await cerrarSesion();
     if (!respuesta.ok) return Response.json({ mensaje: datos.detail || datos.mensaje || "El servidor rechazó la operación.", errors: datos.errors }, { status: respuesta.status });
+    if (request.method !== "GET") {
+      if (/^(productos|promociones|inventario|produccion)(\/|$)/.test(ruta)) invalidarCachePrefijo("catalogo:");
+      if (/^promociones(\/|$)/.test(ruta)) invalidarCachePrefijo("promociones:");
+    }
     return Response.json(datos, { headers: { "Cache-Control": "no-store", "Server-Timing": `render;dur=${Date.now() - inicio}` } });
   } catch (e) {
     const estado = e && typeof e === "object" && "estado" in e ? Number(e.estado) : 502;

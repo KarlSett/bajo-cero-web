@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { apiCliente, detalleCamposError } from "@/lib/cliente";
+import type { Punto } from "@/negocio/tipos";
+import SelectorUbicacion, { SUCRE_CENTRO } from "../ui/selector-ubicacion";
 import { moneda } from "../tienda/datos";
 import styles from "../tienda/tienda.module.css";
 
@@ -61,6 +63,7 @@ export default function PerfilCliente({ razonSocial, telefono }: Props) {
   const [referencias, setReferencias] = useState("");
   const [contactoRec, setContactoRec] = useState(razonSocial);
   const [telefonoRec, setTelefonoRec] = useState(telefono);
+  const [punto, setPunto] = useState<Punto>(SUCRE_CENTRO);
   const [guardandoDir, setGuardandoDir] = useState(false);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState("");
@@ -109,8 +112,8 @@ export default function PerfilCliente({ razonSocial, telefono }: Props) {
           referencias: referencias.trim() || null,
           contactoRecepcion: contactoRec.trim(),
           telefonoRecepcion: telefonoRec.trim(),
-          latitud: -19.0332,
-          longitud: -65.2627,
+          latitud: punto.lat,
+          longitud: punto.lng,
         }),
       });
       setDirecciones((prev) => [...prev, creada]);
@@ -229,6 +232,27 @@ export default function PerfilCliente({ razonSocial, telefono }: Props) {
                   <span>
                     <strong>{d.alias || "Dirección"}</strong> — {d.direccion}
                     {d.referencias ? ` (${d.referencias})` : ""}
+                    {(d.contactoRecepcion || d.telefonoRecepcion) && (
+                      <>
+                        <br />
+                        <small>Recibe: {[d.contactoRecepcion, d.telefonoRecepcion].filter(Boolean).join(" · ")}</small>
+                      </>
+                    )}
+                    {typeof d.latitud === "number" && typeof d.longitud === "number" && (
+                      <>
+                        <br />
+                        <small>
+                          GPS: {d.latitud.toFixed(5)}, {d.longitud.toFixed(5)}{" "}
+                          <a
+                            href={`https://www.google.com/maps?q=${d.latitud},${d.longitud}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Ver en Google Maps ↗
+                          </a>
+                        </small>
+                      </>
+                    )}
                   </span>
                   <button type="button" className={styles.quitar} onClick={() => desactivarDireccion(d)}>
                     Quitar
@@ -252,6 +276,7 @@ export default function PerfilCliente({ razonSocial, telefono }: Props) {
               placeholder="Teléfono de quien recibe"
               required
             />
+            <SelectorUbicacion punto={punto} cambiar={setPunto} />
             <button type="submit" className={styles.botonSecundario} disabled={guardandoDir}>
               {guardandoDir ? "Agregando…" : "+ Agregar dirección"}
             </button>

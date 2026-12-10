@@ -1,6 +1,7 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { mensajeError } from "@/lib/personal";
+import { useApiPersonal } from "../acceso-api";
 import Dialogo from "../dialogo";
 import useConsulta from "../use-consulta";
 import Mapa from "../gestion/mapa";
@@ -114,13 +115,26 @@ export function VentasReal({ permisos }: { permisos: string[] }) {
 }
 
 function DetalleVentaReal({ id, permisos, listo }: { id: number; permisos: string[]; listo: (m: string) => void }) {
+  const api = useApiPersonal();
   const enviar = useEnviar();
   const ventaQ = useConsulta<(Venta & { subtotal: number; descuentoTotal: number; costoEnvio: number; lineas: LineaVenta[]; pagos: PagoVenta[] }) | null>(`ventas/${id}`, null);
   const pagosQ = useConsulta<PagoVenta[] | { items: PagoVenta[] }>(permisos.includes("pagos.leer") ? `ventas/${id}/pagos` : "ventas/" + id, []);
   const compQ = useConsulta<Record<string, unknown> | null>(`ventas/${id}/comprobante`, null);
+  const [pedidoInfo, setPedidoInfo] = useState<{ modalidad?: string; estado?: string; direccion?: string | null } | null>(null);
   const [rechazarId, setRechazarId] = useState<number | null>(null);
   const [errAccion, setErrAccion] = useState("");
   const v = ventaQ.datos;
+  const pedidoAsociadoId = v?.pedidoClienteId ?? null;
+
+  useEffect(() => {
+    if (!pedidoAsociadoId) return;
+    let activo = true;
+    api<{ modalidad?: string; estado?: string; direccion?: string | null }>(`pedidos/${pedidoAsociadoId}`)
+      .then(p => { if (activo) setPedidoInfo(p); })
+      .catch(() => { if (activo) setPedidoInfo(null); });
+    return () => { activo = false; };
+  }, [pedidoAsociadoId, api]);
+
   if (!v) return <Estado cargando={ventaQ.cargando} error={ventaQ.error} recargar={ventaQ.recargar} />;
 
   const pagosApi = Array.isArray(pagosQ.datos) ? pagosQ.datos : (pagosQ.datos as { pagos?: PagoVenta[]; items?: PagoVenta[] })?.pagos ?? (pagosQ.datos as { items?: PagoVenta[] })?.items ?? [];
@@ -133,7 +147,11 @@ function DetalleVentaReal({ id, permisos, listo }: { id: number; permisos: strin
         datos={[
           ["Cliente", v.cliente ?? "Sin cliente"],
           ["Fecha", fechaHora(v.fecha)],
-          ["Tipo", v.tipo === "credito" ? "Crédito" : "Contado"],
+          ["Tipo", v.tipo === "credito" ? "Crédito" : v.tipo === "pedido" ? "Pedido web" : "Contado"],
+          ...(v.pedidoClienteId ? [["Pedido web", `#${v.pedidoClienteId}`] as const] : []),
+          ...(pedidoInfo?.modalidad ? [["Modalidad", pedidoInfo.modalidad === "domicilio" ? "Entrega a domicilio" : "Retiro en local"] as const] : []),
+          ...(pedidoInfo?.direccion ? [["Dirección de entrega", pedidoInfo.direccion] as const] : []),
+          ...(pedidoInfo?.estado ? [["Estado del pedido", estado(pedidoInfo.estado)] as const] : []),
           ["Subtotal", moneda(v.subtotal)],
           ["Descuento", moneda(v.descuentoTotal)],
           ["Envío", moneda(v.costoEnvio)],

@@ -48,6 +48,15 @@ export default async function DetallePedidoCliente({
   }
 
   const estado = String(seguimiento?.estado ?? pedido?.estado ?? "pendiente");
+  const modalidad = String(seguimiento?.modalidad ?? pedido?.modalidad ?? "");
+  const direccionEntrega = String(seguimiento?.destinoDireccion ?? pedido?.direccion ?? "").trim();
+  const destinoLat = typeof seguimiento?.destinoLatitud === "number" ? seguimiento.destinoLatitud : null;
+  const destinoLng = typeof seguimiento?.destinoLongitud === "number" ? seguimiento.destinoLongitud : null;
+  const repartidor =
+    seguimiento?.repartidor && typeof seguimiento.repartidor === "object"
+      ? (seguimiento.repartidor as { nombre?: string; placa?: string; estadoRecorrido?: string })
+      : null;
+  const costoEnvio = typeof pedido?.costoEnvio === "number" ? pedido.costoEnvio : null;
   const total = typeof pedido?.total === "number" ? pedido.total : null;
   const saldo =
     typeof seguimiento?.saldoPendiente === "number"
@@ -100,16 +109,57 @@ export default async function DetallePedidoCliente({
                   <dt>Estado</dt>
                   <dd>{estado}</dd>
                 </div>
-                {Boolean(pedido?.modalidad) && (
+                {Boolean(modalidad) && (
                   <div>
                     <dt>Modalidad</dt>
-                    <dd>{String(pedido?.modalidad)}</dd>
+                    <dd>{modalidad === "domicilio" ? "Entrega a domicilio" : modalidad === "retiro" ? "Retiro en local" : modalidad}</dd>
+                  </div>
+                )}
+                {Boolean(direccionEntrega) && (
+                  <div>
+                    <dt>Dirección de entrega</dt>
+                    <dd>
+                      {direccionEntrega}
+                      {destinoLat !== null && destinoLng !== null && (
+                        <>
+                          {" · "}
+                          <a
+                            href={`https://www.google.com/maps?q=${destinoLat},${destinoLng}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Ver en mapa ↗
+                          </a>
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                )}
+                {repartidor?.nombre && (
+                  <div>
+                    <dt>Repartidor asignado</dt>
+                    <dd>
+                      {repartidor.nombre}
+                      {repartidor.placa ? ` · Vehículo ${repartidor.placa}` : ""}
+                    </dd>
+                  </div>
+                )}
+                {Boolean(pedido?.metodoPago) && (
+                  <div>
+                    <dt>Método de pago</dt>
+                    <dd>{String(pedido?.metodoPago)}</dd>
                   </div>
                 )}
                 {Boolean(pedido?.fechaPedido) && (
                   <div>
                     <dt>Fecha</dt>
                     <dd>{new Date(String(pedido?.fechaPedido)).toLocaleString("es-BO")}</dd>
+                  </div>
+                )}
+                {costoEnvio !== null && (
+                  <div>
+                    <dt>Envío</dt>
+                    <dd>{costoEnvio === 0 ? "Sin costo" : moneda(costoEnvio)}</dd>
                   </div>
                 )}
                 {total !== null && (

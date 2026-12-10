@@ -1,11 +1,18 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { productos as catalogoOficial } from "@/app/tienda/datos";
+import { subirArchivo } from "@/lib/cliente";
 import { mensajeError } from "@/lib/personal";
 import { useApiPersonal } from "../acceso-api";
 import Dialogo from "../dialogo";
 import useConsulta from "../use-consulta";
+import { Foto, esImagenValida } from "../gestion/imagen";
 import { Area, Boton, Campo as Etiqueta, Formulario, Insignia, Lista, Numero, Tabla, Texto, type Columna, type Opcion, type Valores } from "../gestion/ui";
 import base from "../centro.module.css";
+import s from "../gestion/gestion.module.css";
+
+const FOTOS_OFICIALES = [...new Set(catalogoOficial.map(p => p.imagen))];
+const MAX_IMAGEN_BYTES = 5 * 1024 * 1024;
 
 /** La API responde con una lista, con { items, paginacion } o con { entregas }. Se piden hasta 200 registros. */
 type Respuesta<T> = T[] | { items?: T[]; entregas?: T[] };
@@ -40,16 +47,132 @@ export function Estado({ cargando, error, recargar }: { cargando: boolean; error
 
 export type CampoForm = {
   n: string; t: string; ayuda?: string; opcional?: boolean; solo?: "crear" | "editar";
-  tipo?: "texto" | "numero" | "decimal" | "area" | "fecha" | "si" | "lista" | "varios" | "lineas";
+  tipo?: "texto" | "numero" | "decimal" | "area" | "fecha" | "si" | "lista" | "varios" | "lineas" | "imagen";
+  categoriaImagen?: "productos" | "insumos" | "comprobantes" | "perfiles";
   opciones?: readonly Opcion[];
 };
 
 const fechaCorta = (v: unknown) => (typeof v === "string" ? v.slice(0, 10) : "");
 
-function Control({ c, actual }: { c: CampoForm; actual?: Record<string, unknown> }) {
+function CampoImagen({
+  c, valorInicial, onSubiendo,
+}: {
+  c: CampoForm; valorInicial: string; onSubiendo: (activo: boolean) => void;
+}) {
+  const [url, setUrl] = useState(valorInicial);
+  const [subiendo, setSubiendo] = useState(false);
+  const [error, setError] = useState("");
+  const [exito, setExito] = useState("");
+  const categoria = c.categoriaImagen ?? "productos";
+
+  async function seleccionarArchivo(archivo: File) {
+    const tipoOk = /^image\/(jpeg|png|webp)$/i.test(archivo.type) || /\.(jpe?g|png|webp)$/i.test(archivo.name);
+    if (!tipoOk) {
+      setError("Formato no compatible. Usa una imagen JPG, PNG o WebP.");
+      setExito("");
+      return;
+    }
+    if (archivo.size > MAX_IMAGEN_BYTES) {
+      setError("La imagen supera el límite máximo de 5 MB.");
+      setExito("");
+      return;
+    }
+    setError("");
+    setExito("");
+    setSubiendo(true);
+    onSubiendo(true);
+    try {
+      const res = await subirArchivo(archivo, categoria);
+      if (!res?.url) throw new Error("El servidor no devolvió la URL de la imagen.");
+      setUrl(res.url);
+      setExito("Imagen subida al servidor. Guarda los cambios para aplicarla.");
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setSubiendo(false);
+      onSubiendo(false);
+    }
+  }
+
+  return (
+    <div className={s.campoImagen}>
+      <strong>{c.t}</strong>
+      <div className={s.campoImagenControles}>
+        <input
+          type="file"
+          aria-label={`Subir ${c.t}`}
+          accept="image/jpeg,image/png,image/webp"
+          disabled={subiendo}
+          onChange={e => {
+            const archivo = e.target.files?.[0];
+            e.target.value = "";
+            if (archivo) void seleccionarArchivo(archivo);
+          }}
+        />
+        {url && (
+          <Boton disabled={subiendo} onClick={() => { setUrl(""); setError(""); setExito(""); }}>
+            Quitar imagen
+          </Boton>
+        )}
+      </div>
+      {subiendo && <small role="status" aria-live="polite">Subiendo imagen…</small>}
+      {exito && <span role="status" className={s.campoImagenOk}>{exito}</span>}
+      {error && <span role="alert" className={s.errorCampo}>{error}</span>}
+      {esImagenValida(url) && (
+        <div className={s.campoImagenVista}>
+          <Foto src={url} alt={`Vista previa de ${c.t}`} lado={84} />
+          <div>
+            <strong>Vista previa</strong>
+            <small>{url}</small>
+            <a href={url} target="_blank" rel="noreferrer">Abrir imagen ↗</a>
+          </div>
+        </div>
+      )}
+      <label>
+        URL de la imagen
+        <input
+          type="text"
+          name={c.n}
+          value={url}
+          onChange={e => { setUrl(e.target.value); setExito(""); }}
+          placeholder="https://... o sube un archivo arriba"
+          maxLength={1000}
+          required={!c.opcional}
+        />
+      </label>
+      {categoria === "productos" && (
+        <details className={s.campoImagenDetalles}>
+          <summary>O elegir una foto del catálogo oficial</summary>
+          <fieldset className={s.fotos}>
+            <legend>Catálogo oficial</legend>
+            {FOTOS_OFICIALES.map(src => (
+              <button
+                key={src}
+                type="button"
+                aria-label={`Usar la foto ${src.split("/").pop()?.replace(".webp", "")}`}
+                aria-pressed={url === src}
+                onClick={() => { setUrl(src); setError(""); setExito("Foto del catálogo seleccionada."); }}
+              >
+                <Foto src={src} lado={56} />
+              </button>
+            ))}
+          </fieldset>
+        </details>
+      )}
+      {c.ayuda && <small>{c.ayuda}</small>}
+    </div>
+  );
+}
+
+function Control({
+  c, actual, onSubiendo,
+}: {
+  c: CampoForm; actual?: Record<string, unknown>; onSubiendo: (activo: boolean) => void;
+}) {
   const v = actual?.[c.n];
   const req = !c.opcional;
   switch (c.tipo) {
+    case "imagen": return <CampoImagen c={c} valorInicial={String(v ?? "")} onSubiendo={onSubiendo} />;
     case "numero": return <Numero titulo={c.t} nombre={c.n} valor={v as number ?? ""} ayuda={c.ayuda} required={req} />;
     case "decimal": return <Numero titulo={c.t} nombre={c.n} valor={v as number ?? ""} ayuda={c.ayuda} required={req} decimales />;
     case "area": return <Area titulo={c.t} nombre={c.n} valor={String(v ?? "")} ayuda={c.ayuda} required={req} />;
@@ -92,9 +215,17 @@ export function FormularioApi({ campos, actual, modo, boton, guardar, cancelar }
   campos: CampoForm[]; actual?: Record<string, unknown>; modo: "crear" | "editar"; boton: string;
   guardar: (cuerpo: Record<string, unknown>) => Promise<unknown>; cancelar: () => void;
 }) {
+  const [subidasActivas, setSubidasActivas] = useState(0);
+  const cambiarSubida = (activo: boolean) => setSubidasActivas(n => Math.max(0, n + (activo ? 1 : -1)));
   return (
-    <Formulario boton={boton} cancelar={cancelar} guardar={v => guardar(cuerpoDe(campos, v, modo))}>
-      {campos.filter(c => !c.solo || c.solo === modo).map(c => <Control key={c.n} c={c} actual={actual} />)}
+    <Formulario
+      boton={boton}
+      cancelar={cancelar}
+      bloqueado={subidasActivas > 0}
+      textoBloqueado="Subiendo imagen…"
+      guardar={v => guardar(cuerpoDe(campos, v, modo))}
+    >
+      {campos.filter(c => !c.solo || c.solo === modo).map(c => <Control key={c.n} c={c} actual={actual} onSubiendo={cambiarSubida} />)}
     </Formulario>
   );
 }

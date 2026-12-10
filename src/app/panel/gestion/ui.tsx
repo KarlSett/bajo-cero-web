@@ -65,14 +65,16 @@ type PropsFormulario = {
   guardar: (valores: Valores) => Promise<unknown>;
   cancelar?: () => void;
   peligro?: boolean;
+  bloqueado?: boolean;
+  textoBloqueado?: string;
   children: ReactNode;
 };
-export function Formulario({ boton, guardar, cancelar, peligro, children }: PropsFormulario) {
+export function Formulario({ boton, guardar, cancelar, peligro, bloqueado = false, textoBloqueado, children }: PropsFormulario) {
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (ocupado) return;
+    if (ocupado || bloqueado) return;
     const valores = new Valores(new FormData(evento.currentTarget));
     setOcupado(true);
     setError("");
@@ -84,7 +86,9 @@ export function Formulario({ boton, guardar, cancelar, peligro, children }: Prop
       {error && <p className={base.error} role="alert">{error}</p>}
       <footer>
         {cancelar && <Boton onClick={cancelar} disabled={ocupado}>Cancelar</Boton>}
-        <Boton type="submit" tipo={peligro ? "peligro" : "principal"} disabled={ocupado}>{ocupado ? "Guardando…" : boton}</Boton>
+        <Boton type="submit" tipo={peligro ? "peligro" : "principal"} disabled={ocupado || bloqueado}>
+          {ocupado ? "Guardando…" : bloqueado ? (textoBloqueado ?? "Procesando…") : boton}
+        </Boton>
       </footer>
     </form>
   );
@@ -174,21 +178,33 @@ export function Tabla<T>({ filas, columnas, clave, buscar, placeholder = "Buscar
   );
 }
 
-export function Pestanas({ opciones, children }: { opciones: readonly string[]; children: (activa: string) => ReactNode }) {
+export function Pestanas({
+  opciones, activa: activaControlada, cambiar, children,
+}: {
+  opciones: readonly string[];
+  activa?: string;
+  cambiar?: (opcion: string) => void;
+  children: (activa: string) => ReactNode;
+}) {
   const id = useId();
-  const [activa, setActiva] = useState(opciones[0]);
+  const [activaInterna, setActivaInterna] = useState(opciones[0]);
+  const activa = activaControlada && opciones.includes(activaControlada) ? activaControlada : activaInterna;
+  const elegir = (opcion: string) => {
+    setActivaInterna(opcion);
+    cambiar?.(opcion);
+  };
   return (
     <>
       <div className={s.pestanas} role="tablist">
         {opciones.map((opcion, i) => (
           <button
             key={opcion} type="button" role="tab" id={`${id}-${i}`} aria-controls={`${id}-panel`}
-            aria-selected={opcion === activa} tabIndex={opcion === activa ? 0 : -1} onClick={() => setActiva(opcion)}
+            aria-selected={opcion === activa} tabIndex={opcion === activa ? 0 : -1} onClick={() => elegir(opcion)}
             onKeyDown={e => {
               const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
               if (!paso) return;
               const siguiente = (i + paso + opciones.length) % opciones.length;
-              setActiva(opciones[siguiente]);
+              elegir(opciones[siguiente]);
               document.getElementById(`${id}-${siguiente}`)?.focus();
             }}
           >{opcion}</button>

@@ -6,7 +6,9 @@ import useConsulta from "../use-consulta";
 import { Boton, Detalles, Tabla, activoInactivo, type Columna } from "../gestion/ui";
 import { fecha, fechaHora, moneda, numero } from "../gestion/textos";
 import { descargarExcel } from "../gestion/excel";
+import { Foto, esImagenValida } from "../gestion/imagen";
 import base from "../centro.module.css";
+import s from "../gestion/gestion.module.css";
 import { Estado, ModuloCrud, ModuloLista, estado, useEnviar, useLista, useOpciones, type ConfigCrud } from "./recurso";
 import { ComprasReal, InventarioReal, ProduccionReal } from "./operacion";
 import { PrestamosReal, VentasReal } from "./comercial";
@@ -43,11 +45,11 @@ export const gruposApi: Grupo[] = [
 ];
 
 /* ---------- Tipos de la API ---------- */
-type Producto = { productoId: number; nombre: string; categoria: string; presentacion: string; precio: number; estado: string; disponible: number; bajoMinimo: boolean; cantidadFormatos: number };
+type Producto = { productoId: number; nombre: string; categoria: string; presentacion: string; precio: number; imagenUrl?: string | null; estado: string; disponible: number; bajoMinimo: boolean; cantidadFormatos: number };
 type Formato = { formatoId: number; nombre: string; unidadesPorPaquete: number; pesoPaquete: number; precioPaquete: number; estado: string; disponible: number };
 type Proveedor = { proveedorId: number; razonSocial: string; nit: string; nombreContacto: string; correo: string; telefonos: string[]; estado: string };
 type Almacen = { almacenamientoId: number; nombre: string; tipo: string; descripcion: string; capacidad: number | null; estado: string };
-type Insumo = { insumoId: number; nombre: string; unidadMedida: string; nivelMinimo: number; estado: string; existencia?: number; existenciaTotal?: number; bajoMinimo?: boolean };
+type Insumo = { insumoId: number; nombre: string; unidadMedida: string; nivelMinimo: number; imagenUrl?: string | null; estado: string; existencia?: number; existenciaTotal?: number; bajoMinimo?: boolean };
 type Promocion = { promocionId: number; nombre: string; tipoDescuento: string; valorDescuento: number; fechaInicio: string; fechaFin: string; combinable: boolean; estado: string };
 type Alerta = { alertaId: number; tipo: string; mensaje?: string; descripcion?: string; fecha?: string; fechaGeneracion?: string; estado: string };
 type Auditoria = { auditoriaId: number; fechaHora: string; empleadoId: number | null; clienteId: number | null; entidad: string; registroId: string; operacion: string };
@@ -96,7 +98,12 @@ function Catalogo({ permisos }: { permisos: string[] }) {
     ruta: "productos", id: x => x.productoId, nombre: x => x.nombre, singular: "producto", detalle: true,
     crear: "productos.crear", editar: "productos.actualizar", buscar: x => `${x.nombre} ${x.categoria} ${x.presentacion}`,
     columnas: [
-      { titulo: "Producto", celda: x => <><strong>{x.nombre}</strong><br /><small>{x.presentacion}</small></> },
+      { titulo: "Producto", celda: x => (
+        <div className={s.conFoto}>
+          {esImagenValida(x.imagenUrl) && <Foto src={x.imagenUrl} alt={x.nombre} lado={44} />}
+          <span><strong>{x.nombre}</strong><br /><small>{x.presentacion}</small></span>
+        </div>
+      ) },
       { titulo: "Categoría", celda: x => x.categoria },
       { titulo: "Precio", celda: x => moneda(x.precio), numero: true },
       { titulo: "Disponible", celda: x => <>{numero(x.disponible)}{x.bajoMinimo && <><br /><small style={{ color: "var(--peligro, #c0392b)" }}>Bajo el mínimo</small></>}</>, numero: true },
@@ -106,9 +113,10 @@ function Catalogo({ permisos }: { permisos: string[] }) {
     campos: [
       { n: "nombre", t: "Nombre" }, { n: "categoria", t: "Categoría" }, { n: "presentacion", t: "Presentación" },
       { n: "descripcion", t: "Descripción", tipo: "area", opcional: true },
-      { n: "unidadVenta", t: "Se vende por", tipo: "lista", opciones: [["unidad", "Unidad"], ["pack", "Pack"]] },
+      { n: "unidadVenta", t: "Se vende por", tipo: "lista", opciones: [["unidad", "Unidad"], ["paquete", "Paquete"], ["pack", "Pack"]] },
       { n: "precio", t: "Precio (Bs)", tipo: "decimal" }, { n: "pesoUnitario", t: "Peso (kg)", tipo: "decimal" },
-      { n: "nivelMinimo", t: "Stock mínimo", tipo: "numero" }, { n: "imagenUrl", t: "Dirección de la imagen", opcional: true },
+      { n: "nivelMinimo", t: "Stock mínimo", tipo: "numero" },
+      { n: "imagenUrl", t: "Imagen del producto", tipo: "imagen", categoriaImagen: "productos", opcional: true, ayuda: "Sube una foto JPG, PNG o WebP (máx. 5 MB), pega una URL o elige una del catálogo oficial." },
       { n: "sujetoVencimiento", t: "Tiene fecha de vencimiento", tipo: "si" },
       { n: "plazoAlertaVencimiento", t: "Avisar días antes de vencer", tipo: "numero", opcional: true },
       { n: "esRetornable", t: "Usa envase retornable", tipo: "si" },
@@ -148,7 +156,12 @@ function Insumos({ permisos }: { permisos: string[] }) {
     ruta: "insumos", id: x => x.insumoId, nombre: x => x.nombre, singular: "insumo", detalle: true,
     crear: "insumos.crear", editar: "insumos.actualizar",
     columnas: [
-      { titulo: "Insumo", celda: x => <strong>{x.nombre}</strong> },
+      { titulo: "Insumo", celda: x => (
+        <div className={s.conFoto}>
+          {esImagenValida(x.imagenUrl) && <Foto src={x.imagenUrl} alt={x.nombre} lado={40} />}
+          <strong>{x.nombre}</strong>
+        </div>
+      ) },
       { titulo: "Existencia", celda: x => `${numero(x.existenciaTotal ?? x.existencia ?? 0)} ${x.unidadMedida}`, numero: true },
       { titulo: "Mínimo", celda: x => numero(x.nivelMinimo), numero: true },
       { titulo: "Estado", celda: x => x.bajoMinimo ? estado("pendiente") : estado(x.estado) },
@@ -156,7 +169,8 @@ function Insumos({ permisos }: { permisos: string[] }) {
     campos: [
       { n: "nombre", t: "Nombre" }, { n: "descripcion", t: "Descripción", opcional: true },
       { n: "unidadMedida", t: "Unidad de medida", ayuda: "Por ejemplo: unidad, litro, kg." },
-      { n: "nivelMinimo", t: "Stock mínimo", tipo: "decimal" }, { n: "imagenUrl", t: "Dirección de la imagen", opcional: true },
+      { n: "nivelMinimo", t: "Stock mínimo", tipo: "decimal" },
+      { n: "imagenUrl", t: "Imagen del insumo", tipo: "imagen", categoriaImagen: "insumos", opcional: true, ayuda: "Sube una foto JPG, PNG o WebP (máx. 5 MB) o pega una URL." },
       { n: "almacenamientoIds", t: "Dónde se guarda", tipo: "varios", opciones: almacenesOp, solo: "crear" },
       { n: "estado", t: "Estado", tipo: "lista", opciones: activoInactivo, solo: "editar" },
     ],

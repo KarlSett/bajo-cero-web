@@ -49,7 +49,18 @@
 .campos > fieldset,
 .campos > .consecuencia,
 .campos > .campoMapa,
+.campos > .campoImagen,
 .campos > .lineas { grid-column: 1 / -1; margin: 0; }
+.campoImagen { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--borde); border-radius: 14px; background: var(--suave); }
+.campoImagen > strong { font-size: 13px; }
+.campoImagenControles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.campoImagenControles input[type="file"] { flex: 1 1 220px; min-width: 0; }
+.campoImagenVista { display: flex; align-items: center; gap: 14px; padding: 10px; border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie); }
+.campoImagenVista > div { display: grid; gap: 4px; min-width: 0; }
+.campoImagenVista small { overflow-wrap: anywhere; }
+.campoImagenDetalles summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--enlace); }
+.campoImagenDetalles .fotos { margin-top: 10px; background: var(--superficie); }
+.campoImagenOk { color: var(--exito-texto); font-size: 13px; font-weight: 600; }
 .formulario small { color: var(--secundario); font-size: 12px; font-weight: 400; line-height: 1.5; }
 .formulario footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 18px; border-top: 1px solid var(--borde); }
 .formulario output { font-weight: 400; line-height: 1.6; }

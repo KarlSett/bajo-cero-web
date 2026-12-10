@@ -10,7 +10,7 @@ const ts = require(path.join(root, 'node_modules/typescript'));
 const jar = new Map(); const llamadas = [];
 let contexto = { permisos: ['empleados.leer', 'empleados.crear', 'empleados.desactivar', 'roles.leer', 'roles.crear', 'roles.actualizar', 'roles.asignar'] };
 let respuesta = { status: 200, data: { items: [], paginacion: { pagina: 1, total: 0, totalPaginas: 0 } } };
-const sandbox = { console, URL, Request, Response, AbortSignal, AbortController, Map, Date, Buffer, structuredClone, process: { env: { NEXT_PUBLIC_API_URL: 'https://render-prueba.example', NODE_ENV: 'test', SESSION_SECRET: 'clave-publica-exclusiva-de-pruebas-no-usar-en-produccion' } }, fetch: async (url, opciones) => { llamadas.push({ url: String(url), opciones }); return String(url).endsWith('/api/auth/contexto') ? Response.json(contexto) : Response.json(respuesta.data, { status: respuesta.status }); } };
+const sandbox = { console, URL, Request, Response, FormData, File, Blob, AbortSignal, AbortController, Map, Date, Buffer, structuredClone, process: { env: { NEXT_PUBLIC_API_URL: 'https://render-prueba.example', NODE_ENV: 'test', SESSION_SECRET: 'clave-publica-exclusiva-de-pruebas-no-usar-en-produccion' } }, fetch: async (url, opciones) => { llamadas.push({ url: String(url), opciones }); return String(url).endsWith('/api/auth/contexto') ? Response.json(contexto) : Response.json(respuesta.data, { status: respuesta.status }); } };
 function cargar(archivo, dependencias = {}) {
   const js = ts.transpileModule(fs.readFileSync(path.join(root, archivo), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const modulo = { exports: {} };
@@ -23,7 +23,8 @@ const dependenciasSesion = { './cookie-sesion': cookieSesion, './cache-servidor'
 const sesion = cargar('src/lib/sesion.ts', dependenciasSesion);
 const sesionRuta = cargar('src/app/api/sesion/route.ts', { '@/lib/sesion': sesion });
 const login = cargar('src/app/api/cuentas/[accion]/route.ts', { '@/lib/sesion': sesion });
-const personal = cargar('src/app/api/personal/[...ruta]/route.ts', { '@/lib/sesion': sesion, '@/lib/contrato-api': cargar('src/lib/contrato-api.ts') });
+const personal = cargar('src/app/api/personal/[...ruta]/route.ts', { '@/lib/cache-servidor': cacheServidor, '@/lib/sesion': sesion, '@/lib/contrato-api': cargar('src/lib/contrato-api.ts') });
+const archivosRuta = cargar('src/app/api/archivos/route.ts', { '@/lib/sesion': sesion });
 const clienteProxy = cargar('src/app/api/cliente/[...ruta]/route.ts', { '@/lib/sesion': sesion, '@/lib/contrato-cliente': cargar('src/lib/contrato-cliente.ts') });
 const lib = cargar('src/lib/personal.ts');
 const { crearCachePanel } = cargar('src/lib/cache-panel.ts');
@@ -125,6 +126,26 @@ function ok(texto) { comprobaciones++; console.log('OK: ' + texto); }
   assert.equal(conteoCache,1); assert.equal(c1.valor.v,1); assert.equal(c2.valor.v,1);
   const c3 = await cacheServidor.obtenerConCache('prueba:coalescing', async () => ({ v: ++conteoCache }), { ttlMs: 5000 });
   assert.equal(conteoCache,1); assert.equal(c3.origen,'cache'); ok('Cache del servidor deduplica solicitudes simultaneas y reutiliza respuestas frescas.');
+  // Pruebas de subida de imagenes (/api/archivos) e invalidacion de cache de catalogo
+  await sesion.cerrarSesion();
+  const formSinSesion = new FormData(); formSinSesion.append('archivo', new File(['img'], 'foto.webp', { type: 'image/webp' })); formSinSesion.append('categoria', 'productos');
+  assert.equal((await archivosRuta.POST(new Request('http://localhost:3000/api/archivos', { method: 'POST', headers: { origin: 'http://localhost:3000' }, body: formSinSesion }))).status, 401);
+  await sesion.guardarSesion({ ...usuario, token: 'jwt-empleado-img' });
+  const formGrande = new FormData(); formGrande.append('archivo', new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'grande.png', { type: 'image/png' })); formGrande.append('categoria', 'productos');
+  assert.equal((await archivosRuta.POST(new Request('http://localhost:3000/api/archivos', { method: 'POST', headers: { origin: 'http://localhost:3000' }, body: formGrande }))).status, 400);
+  respuesta = { status: 201, data: { url: 'https://demo.supabase.co/storage/v1/object/public/bajocero/productos/hielo.webp', categoria: 'productos' } };
+  const formValido = new FormData(); formValido.append('archivo', new File(['ok'], 'hielo.webp', { type: 'image/webp' })); formValido.append('categoria', 'productos');
+  const resArchivo = await archivosRuta.POST(new Request('http://localhost:3000/api/archivos', { method: 'POST', headers: { origin: 'http://localhost:3000' }, body: formValido }));
+  assert.equal(resArchivo.status, 201);
+  assert.equal((await resArchivo.json()).url, 'https://demo.supabase.co/storage/v1/object/public/bajocero/productos/hielo.webp');
+  assert.equal(llamadas.at(-1).opciones.headers['Authorization'], 'Bearer jwt-empleado-img');
+  assert.equal(llamadas.at(-1).opciones.body.get('categoria'), 'productos'); ok('Subida de imagenes de productos valida sesion, limite 5 MB y envia categoria + Bearer a Render.');
+  await cacheServidor.obtenerConCache('catalogo:', async () => ({ v: 1 }), { ttlMs: 60000 });
+  contexto = { permisos: ['productos.actualizar'] };
+  respuesta = { status: 200, data: { productoId: 1, imagenUrl: 'https://demo.supabase.co/storage/v1/object/public/bajocero/productos/hielo.webp' } };
+  assert.equal((await ejecutar('productos/1', 'PUT', { imagenUrl: 'https://demo.supabase.co/storage/v1/object/public/bajocero/productos/hielo.webp' })).status, 200);
+  const trasGuardar = await cacheServidor.obtenerConCache('catalogo:', async () => ({ v: 2 }), { ttlMs: 60000 });
+  assert.equal(trasGuardar.origen, 'red'); assert.equal(trasGuardar.valor.v, 2); ok('Guardar un producto invalida la cache publica del catalogo para reflejar la nueva imagen.');
   await sesion.cerrarSesion();
   console.log('\n' + comprobaciones + ' comprobaciones aprobadas. Pruebas controladas; no sustituyen una cuenta real.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

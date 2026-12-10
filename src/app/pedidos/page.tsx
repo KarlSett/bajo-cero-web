@@ -39,6 +39,7 @@ export default async function Pedidos() {
                 <tr>
                   <th>Pedido</th>
                   <th>Fecha</th>
+                  <th>Entrega</th>
                   <th>Estado</th>
                   <th>Total</th>
                   <th>Seguimiento</th>
@@ -47,10 +48,13 @@ export default async function Pedidos() {
               <tbody>
                 {filas.map((p, i) => {
                   const id = p.pedidoClienteId || p.id;
+                  const dir = String(p.destinoDireccion || p.direccion || "").trim();
+                  const mod = String(p.modalidad || "");
                   return (
                     <tr key={String(id || i)}>
                       <td>#{String(id || "—")}</td>
                       <td>{p.fechaPedido ? new Date(String(p.fechaPedido)).toLocaleDateString("es-BO") : "—"}</td>
+                      <td>{dir || (mod === "retiro" ? "Retiro en local" : "—")}</td>
                       <td>{String(p.estado || "—")}</td>
                       <td>{typeof p.total === "number" ? moneda(p.total) : "Por confirmar"}</td>
                       <td>{id ? <Link href={`/pedidos/${String(id)}`}>Ver seguimiento →</Link> : "—"}</td>

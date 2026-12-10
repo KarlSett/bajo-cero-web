@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { apiCliente, detalleCamposError } from "@/lib/cliente";
+import type { Punto } from "@/negocio/tipos";
+import SelectorUbicacion, { SUCRE_CENTRO } from "../ui/selector-ubicacion";
 import { useCarrito } from "../tienda/carrito";
 import { useCatalogo } from "../tienda/catalogo";
 import { moneda } from "../tienda/datos";
@@ -16,6 +18,8 @@ type Direccion = {
   alias?: string;
   direccion: string;
   referencias?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
   contactoRecepcion?: string | null;
   telefonoRecepcion?: string | null;
   zonaId?: number | null;
@@ -65,6 +69,7 @@ export default function CheckoutReal({
   const [referencias, setReferencias] = useState("");
   const [contactoRec, setContactoRec] = useState(nombreCliente);
   const [telefonoRec, setTelefonoRec] = useState(telefonoCliente);
+  const [punto, setPunto] = useState<Punto>(SUCRE_CENTRO);
   const [metodoPago, setMetodoPago] = useState<"efectivo" | "qr" | "cuotas" | "credito">("efectivo");
   const [observaciones, setObservaciones] = useState("");
   const [estadoCotizacion, setEstadoCotizacion] = useState<{ clave: string; datos: Cotizacion | null }>({
@@ -189,8 +194,8 @@ export default function CheckoutReal({
           referencias: referencias.trim() || null,
           contactoRecepcion: contactoRec.trim(),
           telefonoRecepcion: telefonoRec.trim(),
-          latitud: -19.0332,
-          longitud: -65.2627,
+          latitud: punto.lat,
+          longitud: punto.lng,
         }),
       });
       const recarga = await apiCliente<unknown>("clientes/yo/direcciones").catch(() => [creada]);
@@ -386,6 +391,44 @@ export default function CheckoutReal({
                       <small>Aún no tienes direcciones registradas. Agrega una abajo o elige retiro en local.</small>
                     )}
                   </label>
+                  {(() => {
+                    const elegida = direcciones.find((d) => String(d.direccionId ?? d.id ?? "") === direccionId);
+                    if (!elegida) return null;
+                    const tieneCoords = typeof elegida.latitud === "number" && typeof elegida.longitud === "number";
+                    return (
+                      <div
+                        style={{
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: "1px solid var(--tienda-borde, #dce7ed)",
+                          fontSize: 13,
+                          display: "grid",
+                          gap: 4,
+                        }}
+                      >
+                        <strong>{elegida.alias || "Dirección seleccionada"}</strong>
+                        <span>{elegida.direccion}</span>
+                        {elegida.referencias && <small>Referencias: {elegida.referencias}</small>}
+                        {(elegida.contactoRecepcion || elegida.telefonoRecepcion) && (
+                          <small>
+                            Recibe: {[elegida.contactoRecepcion, elegida.telefonoRecepcion].filter(Boolean).join(" · ")}
+                          </small>
+                        )}
+                        {tieneCoords && (
+                          <small>
+                            GPS: {elegida.latitud!.toFixed(5)}, {elegida.longitud!.toFixed(5)}{" "}
+                            <a
+                              href={`https://www.google.com/maps?q=${elegida.latitud},${elegida.longitud}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Ver en Google Maps ↗
+                            </a>
+                          </small>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div>
                     <button
                       type="button"
@@ -473,6 +516,7 @@ export default function CheckoutReal({
                   placeholder="Teléfono de quien recibe (ej. 71234567)"
                   required
                 />
+                <SelectorUbicacion punto={punto} cambiar={setPunto} />
                 <button type="submit" className={styles.botonSecundario} disabled={guardandoDir}>
                   {guardandoDir ? "Guardando…" : "Guardar dirección"}
                 </button>
