@@ -71,14 +71,33 @@ type VentaPedido = {
   estado: string;
   estadoPago: string;
 };
+type PedidoResumen = {
+  pedidoClienteId: number;
+  clienteId?: number;
+  cliente?: string | null;
+  fecha: string;
+  direccion?: string | null;
+  modalidad?: string | null;
+  estadoPedido?: string | null;
+  costoEnvio?: number;
+  total: number;
+  estadoVenta?: string | null;
+  estadoPago?: string | null;
+};
 type PedidoDetalle = {
   pedidoClienteId?: number;
   pedidoId?: number;
   clienteId?: number;
+  cliente?: string | null;
   fechaPedido?: string;
   modalidad?: string;
   estado: string;
   direccion?: string | null;
+  referencias?: string | null;
+  contactoRecepcion?: string | null;
+  telefonoRecepcion?: string | null;
+  destinoLatitud?: number | null;
+  destinoLongitud?: number | null;
   costoEnvio?: number;
   subtotal?: number;
   descuento?: number;
@@ -536,7 +555,7 @@ function TabRecorridos({
   const puedeLeerReportes = permisos.includes("reportes.leer");
 
   const [repartidores, setRepartidores] = useState<Repartidor[]>([]);
-  const [pedidosRecientes, setPedidosRecientes] = useState<VentaPedido[]>([]);
+  const [pedidosRecientes, setPedidosRecientes] = useState<PedidoResumen[]>([]);
   const [existencias, setExistencias] = useState<ExistenciaCarga[]>([]);
   const [recorridosRecientes, setRecorridosRecientes] = useState<number[]>([]);
   const [recorridoId, setRecorridoId] = useState<number | null>(null);
@@ -553,14 +572,43 @@ function TabRecorridos({
         .then(res => { if (activo) setRepartidores(Array.isArray(res) ? res : res?.items ?? []); })
         .catch(() => {});
     }
-    if (puedeLeerVentas) {
-      api<VentaPedido[] | { items?: VentaPedido[] }>("ventas?pagina=1&tamano=40")
+    const puedeLeerPedidos = permisos.includes("pedidos.gestionar") || puedeLeerVentas;
+    if (puedeLeerPedidos) {
+      api<PedidoDetalle[] | { items?: PedidoDetalle[] }>("pedidos?pagina=1&tamano=40")
         .then(res => {
           if (!activo) return;
           const lista = Array.isArray(res) ? res : res?.items ?? [];
-          setPedidosRecientes(lista.filter(v => typeof v.pedidoClienteId === "number" && v.pedidoClienteId > 0));
+          setPedidosRecientes(lista.filter(p => typeof (p.pedidoClienteId ?? p.pedidoId) === "number").map(p => ({
+            pedidoClienteId: Number(p.pedidoClienteId ?? p.pedidoId),
+            clienteId: p.clienteId,
+            cliente: p.cliente ?? null,
+            fecha: p.fechaPedido ?? "",
+            direccion: p.direccion ?? null,
+            modalidad: p.modalidad ?? null,
+            estadoPedido: p.estado,
+            costoEnvio: p.costoEnvio,
+            total: Number(p.total ?? 0),
+          })));
         })
-        .catch(() => {});
+        .catch(() => {
+          if (!puedeLeerVentas) return;
+          api<VentaPedido[] | { items?: VentaPedido[] }>("ventas?pagina=1&tamano=40")
+            .then(res => {
+              if (!activo) return;
+              const lista = Array.isArray(res) ? res : res?.items ?? [];
+              setPedidosRecientes(lista.filter(v => typeof v.pedidoClienteId === "number" && v.pedidoClienteId > 0).map(v => ({
+                pedidoClienteId: v.pedidoClienteId!,
+                clienteId: v.clienteId,
+                cliente: v.cliente ?? null,
+                fecha: v.fecha,
+                costoEnvio: v.costoEnvio,
+                total: v.total,
+                estadoVenta: v.estado,
+                estadoPago: v.estadoPago,
+              })));
+            })
+            .catch(() => {});
+        });
     }
     if (puedeLeerInv && puedeDespachar) {
       api<ExistenciaCarga[] | { items?: ExistenciaCarga[] }>("inventario/existencias?soloDisponibles=true&pagina=1&tamano=100")
@@ -572,17 +620,26 @@ function TabRecorridos({
         })
         .catch(() => {});
     }
-    if (puedeLeerReportes) {
-      api<{ recorridos?: { recorridoId: number }[] }>("reportes/reparto")
-        .then(res => {
-          if (!activo) return;
-          const ids = [...new Set((res?.recorridos ?? []).map(r => r.recorridoId).filter(Boolean))].sort((a, b) => b - a);
-          setRecorridosRecientes(ids.slice(0, 8));
-        })
+    if (puedeLeerLog || puedeLeerReportes) {
+      const desdeRecorridos = puedeLeerLog
+        ? api<RecorridoDetalle[] | { items?: RecorridoDetalle[] }>("logistica/recorridos?pagina=1&tamano=20")
+            .then(res => {
+              const lista = Array.isArray(res) ? res : res?.items ?? [];
+              return [...new Set(lista.map(r => r.recorridoId).filter(Boolean))].sort((a, b) => b - a);
+            })
+        : Promise.reject(new Error("sin permiso"));
+      desdeRecorridos
+        .catch(() =>
+          puedeLeerReportes
+            ? api<{ recorridos?: { recorridoId: number }[] }>("reportes/reparto")
+                .then(res => [...new Set((res?.recorridos ?? []).map(r => r.recorridoId).filter(Boolean))].sort((a, b) => b - a))
+            : [],
+        )
+        .then(ids => { if (activo && ids.length) setRecorridosRecientes(ids.slice(0, 8)); })
         .catch(() => {});
     }
     return () => { activo = false; };
-  }, [api, puedeLeerLog, puedeLeerVentas, puedeLeerInv, puedeDespachar, puedeLeerReportes]);
+  }, [api, permisos, puedeLeerLog, puedeLeerVentas, puedeLeerInv, puedeDespachar, puedeLeerReportes]);
 
   async function cargar(id: number) {
     setError("");
@@ -975,37 +1032,70 @@ function TabPedidosWeb({
   const puedeLeerClientes = permisos.includes("clientes.leer");
   const puedeGestionar = permisos.includes("pedidos.gestionar");
   const puedeDespachar = permisos.includes("reparto.ejecutar") || permisos.includes("logistica.gestionar");
+  const puedeListar = puedeGestionar || puedeLeerVentas;
 
-  const [ventasPedidos, setVentasPedidos] = useState<VentaPedido[]>([]);
-  const [cargandoLista, setCargandoLista] = useState(puedeLeerVentas);
+  const [pedidosLista, setPedidosLista] = useState<PedidoResumen[]>([]);
+  const [cargandoLista, setCargandoLista] = useState(puedeListar);
+  const [versionLista, setVersionLista] = useState(0);
   const [pedidoId, setPedidoId] = useState("");
   const [pedido, setPedido] = useState<PedidoDetalle | null>(null);
   const [dirDetalle, setDirDetalle] = useState<DireccionCliente | null>(null);
+  const [cancelarId, setCancelarId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    if (!puedeLeerVentas) return;
+    if (!puedeListar) return;
     let activo = true;
-    api<VentaPedido[] | { items?: VentaPedido[] }>("ventas?pagina=1&tamano=40")
+    const opts = versionLista > 0 ? { cache: "reload" as const } : undefined;
+    api<PedidoDetalle[] | { items?: PedidoDetalle[] }>("pedidos?pagina=1&tamano=50", opts)
       .then(res => {
         if (!activo) return;
         const lista = Array.isArray(res) ? res : res?.items ?? [];
-        setVentasPedidos(lista.filter(v => typeof v.pedidoClienteId === "number" && v.pedidoClienteId > 0));
+        setPedidosLista(lista.filter(p => typeof (p.pedidoClienteId ?? p.pedidoId) === "number").map(p => ({
+          pedidoClienteId: Number(p.pedidoClienteId ?? p.pedidoId),
+          clienteId: p.clienteId,
+          cliente: p.cliente ?? null,
+          fecha: p.fechaPedido ?? "",
+          direccion: p.direccion ?? null,
+          modalidad: p.modalidad ?? null,
+          estadoPedido: p.estado,
+          costoEnvio: p.costoEnvio,
+          total: Number(p.total ?? 0),
+        })));
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!puedeLeerVentas) return;
+        return api<VentaPedido[] | { items?: VentaPedido[] }>("ventas?pagina=1&tamano=40", opts)
+          .then(res => {
+            if (!activo) return;
+            const lista = Array.isArray(res) ? res : res?.items ?? [];
+            setPedidosLista(lista.filter(v => typeof v.pedidoClienteId === "number" && v.pedidoClienteId > 0).map(v => ({
+              pedidoClienteId: v.pedidoClienteId!,
+              clienteId: v.clienteId,
+              cliente: v.cliente ?? null,
+              fecha: v.fecha,
+              costoEnvio: v.costoEnvio,
+              total: v.total,
+              estadoVenta: v.estado,
+              estadoPago: v.estadoPago,
+            })));
+          })
+          .catch(() => {});
+      })
       .finally(() => { if (activo) setCargandoLista(false); });
     return () => { activo = false; };
-  }, [api, puedeLeerVentas]);
+  }, [api, puedeListar, puedeLeerVentas, versionLista]);
 
   async function consultar(id: number) {
     setError("");
     setDirDetalle(null);
     setPedidoId(String(id));
     try {
-      const p = await api<PedidoDetalle>(`pedidos/${id}`);
+      const p = await api<PedidoDetalle>(`pedidos/${id}`, { cache: "reload" });
       setPedido(p);
-      if (puedeLeerClientes && p.clienteId && p.direccion) {
+      const tieneInline = typeof p.destinoLatitud === "number" && typeof p.destinoLongitud === "number";
+      if (!tieneInline && puedeLeerClientes && p.clienteId && p.direccion) {
         api<DireccionCliente[] | { items?: DireccionCliente[] }>(`clientes/${p.clienteId}/direcciones`)
           .then(res => {
             const lista = Array.isArray(res) ? res : res?.items ?? [];
@@ -1021,12 +1111,28 @@ function TabPedidosWeb({
     } catch (e) { setError(mensajeError(e)); }
   }
 
+  async function confirmarBorrador(id: number) {
+    setError("");
+    setOcupado(true);
+    try {
+      await enviar("POST", `pedidos/${id}/confirmar`, {});
+      avisar(`Pedido #${id} confirmado y stock reservado. Ahora podés prepararlo y enviarlo a reparto.`);
+      setVersionLista(v => v + 1);
+      await consultar(id);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   async function cambiarEstado(id: number, siguiente: "en_preparacion" | "pendiente_reparto" | "listo_retiro") {
     setError("");
     setOcupado(true);
     try {
       await enviar("POST", `pedidos/${id}/estado`, { estado: siguiente });
       avisar(`Pedido #${id} actualizado a ${siguiente.replace("_", " ")}.`);
+      setVersionLista(v => v + 1);
       await consultar(id);
     } catch (e) {
       setError(mensajeError(e));
@@ -1036,14 +1142,24 @@ function TabPedidosWeb({
   }
 
   const actualId = Number(pedido?.pedidoClienteId ?? pedido?.pedidoId ?? pedidoId);
-  const tieneCoords = typeof dirDetalle?.latitud === "number" && typeof dirDetalle?.longitud === "number";
+  const latMostrar = typeof pedido?.destinoLatitud === "number" ? pedido.destinoLatitud : dirDetalle?.latitud;
+  const lngMostrar = typeof pedido?.destinoLongitud === "number" ? pedido.destinoLongitud : dirDetalle?.longitud;
+  const tieneCoords = typeof latMostrar === "number" && typeof lngMostrar === "number";
+  const refMostrar = pedido?.referencias ?? dirDetalle?.referencias;
+  const contactoMostrar = [pedido?.contactoRecepcion ?? dirDetalle?.contactoRecepcion, pedido?.telefonoRecepcion ?? dirDetalle?.telefonoRecepcion]
+    .filter(Boolean)
+    .join(" · ");
+  const puedeCancelarActual = Boolean(
+    puedeGestionar && pedido && ["borrador", "confirmado", "en_preparacion", "pendiente_reparto", "listo_retiro"].includes(pedido.estado),
+  );
 
   return (
     <>
       <form className={base.filters} onSubmit={e => { e.preventDefault(); const n = Number(pedidoId); if (n > 0) void consultar(n); }}>
-        <label>Consultar pedido por ID<input type="number" min={1} value={pedidoId} onChange={e => setPedidoId(e.target.value)} placeholder="Ej. 11" /></label>
+        <label>Consultar pedido por ID<input type="number" min={1} value={pedidoId} onChange={e => setPedidoId(e.target.value)} placeholder="Ej. 13" /></label>
         <button className={base.button}>Ver pedido y dirección</button>
       </form>
+      <p style={{ marginTop: 6 }}><small>Si un pedido quedó en estado <strong>borrador</strong> y no sale en la tabla de ventas, búscalo por su ID aquí arriba para confirmarlo y despacharlo.</small></p>
       {error && <p className={base.error} role="alert">{error}</p>}
 
       {pedido && (
@@ -1053,12 +1169,10 @@ function TabPedidosWeb({
               ["Estado", estado(pedido.estado)],
               ["Modalidad", pedido.modalidad === "domicilio" ? "Entrega a domicilio" : pedido.modalidad === "retiro" ? "Retiro en local" : (pedido.modalidad ?? "—")],
               ["Dirección de entrega", pedido.direccion || (pedido.modalidad === "retiro" ? "Retiro en local" : "Sin dirección registrada")],
-              ...(dirDetalle?.referencias ? [["Referencias", dirDetalle.referencias] as const] : []),
-              ...(dirDetalle?.contactoRecepcion || dirDetalle?.telefonoRecepcion
-                ? [["Recibe", [dirDetalle.contactoRecepcion, dirDetalle.telefonoRecepcion].filter(Boolean).join(" · ")] as const]
-                : []),
+              ...(refMostrar ? [["Referencias", refMostrar] as const] : []),
+              ...(contactoMostrar ? [["Recibe", contactoMostrar] as const] : []),
               ...(tieneCoords
-                ? [["Ubicación GPS", <a key="gps" href={mapsUrl(dirDetalle!.latitud!, dirDetalle!.longitud!)} target="_blank" rel="noreferrer">{dirDetalle!.latitud!.toFixed(5)}, {dirDetalle!.longitud!.toFixed(5)} · Abrir en Google Maps ↗</a>] as const]
+                ? [["Ubicación GPS", <a key="gps" href={mapsUrl(latMostrar!, lngMostrar!)} target="_blank" rel="noreferrer">{latMostrar!.toFixed(5)}, {lngMostrar!.toFixed(5)} · Abrir en Google Maps ↗</a>] as const]
                 : []),
               ["Método de pago", pedido.metodoPago ?? "—"],
               ["Envío", typeof pedido.costoEnvio === "number" ? moneda(pedido.costoEnvio) : "—"],
@@ -1069,9 +1183,9 @@ function TabPedidosWeb({
           {tieneCoords && (
             <div style={{ marginBottom: 14 }}>
               <Mapa
-                key={`${dirDetalle!.latitud},${dirDetalle!.longitud}`}
+                key={`${latMostrar},${lngMostrar}`}
                 descripcion={`Ubicación de entrega del pedido ${actualId}`}
-                puntos={[{ lat: dirDetalle!.latitud!, lng: dirDetalle!.longitud! }]}
+                puntos={[{ lat: latMostrar!, lng: lngMostrar! }]}
               />
             </div>
           )}
@@ -1088,12 +1202,22 @@ function TabPedidosWeb({
               ))}
             </ul>
           )}
+          {pedido.estado === "borrador" && (
+            <p className={base.notice}>
+              Este pedido está en <strong>borrador</strong> (aún no reservó stock ni creó venta/entrega). Confírmalo primero para poder enviarlo al repartidor.
+            </p>
+          )}
           {pedido.modalidad === "domicilio" && ["confirmado", "en_preparacion"].includes(pedido.estado) && (
             <p className={base.notice}>
               Para que este pedido llegue a la app del repartidor: pásalo a <strong>en preparación</strong> → <strong>pendiente de reparto</strong> → y luego asígnalo a un <strong>recorrido</strong>.
             </p>
           )}
           <div className={base.actions}>
+            {puedeGestionar && pedido.estado === "borrador" && (
+              <Boton tipo="principal" disabled={ocupado} onClick={() => void confirmarBorrador(actualId)}>
+                0. Confirmar pedido (reservar stock)
+              </Boton>
+            )}
             {puedeGestionar && pedido.estado === "confirmado" && (
               <Boton tipo="principal" disabled={ocupado} onClick={() => void cambiarEstado(actualId, "en_preparacion")}>
                 1. Iniciar preparación
@@ -1118,6 +1242,7 @@ function TabPedidosWeb({
                   try {
                     await enviar("POST", `pedidos/${actualId}/retiro`);
                     avisar("Retiro registrado.");
+                    setVersionLista(v => v + 1);
                     await consultar(actualId);
                   } catch (e) { setError(mensajeError(e)); } finally { setOcupado(false); }
                 }}
@@ -1130,27 +1255,49 @@ function TabPedidosWeb({
                 3. Enviar a repartidor (Recorrido) →
               </Boton>
             )}
+            {puedeCancelarActual && (
+              <Boton tipo="peligro" disabled={ocupado} onClick={() => setCancelarId(actualId)}>
+                Cancelar pedido
+              </Boton>
+            )}
           </div>
         </Seccion>
       )}
 
-      {puedeLeerVentas && (
+      {cancelarId !== null && (
+        <Confirmar
+          titulo={`Cancelar pedido #${cancelarId}`}
+          detalle="Se liberará el stock reservado y el pedido no podrá enviarse a reparto."
+          boton="Confirmar cancelación"
+          peligro
+          motivo="Motivo de cancelación"
+          cerrar={() => setCancelarId(null)}
+          aceptar={async motivo => {
+            await enviar("POST", `pedidos/${cancelarId}/cancelar`, { motivo });
+            avisar(`Pedido #${cancelarId} cancelado.`);
+            setVersionLista(v => v + 1);
+            await consultar(cancelarId);
+          }}
+        />
+      )}
+
+      {puedeListar && (
         <Seccion titulo="Pedidos web recientes">
           {cargandoLista ? (
             <div className={base.loading} role="status">Cargando pedidos…</div>
           ) : (
             <Tabla
-              filas={ventasPedidos}
-              clave={x => x.pedidoClienteId ?? x.ventaId}
-              buscar={x => `${x.pedidoClienteId ?? ""} ${x.cliente ?? ""} ${x.estado}`}
+              filas={pedidosLista}
+              clave={x => x.pedidoClienteId}
+              buscar={x => `${x.pedidoClienteId} ${x.cliente ?? ""} ${x.direccion ?? ""} ${x.estadoPedido ?? x.estadoVenta ?? ""}`}
               vacio="Todavía no hay pedidos web registrados."
               columnas={[
                 { titulo: "Pedido", celda: x => <strong>#{x.pedidoClienteId}</strong> },
-                { titulo: "Cliente", celda: x => x.cliente ?? `Cliente #${x.clienteId ?? "—"}` },
+                { titulo: "Cliente", celda: x => <>{x.cliente ?? `Cliente #${x.clienteId ?? "—"}`}{x.direccion ? <><br /><small>{x.direccion}</small></> : null}</> },
                 { titulo: "Fecha", celda: x => fechaHora(x.fecha) },
                 { titulo: "Total", celda: x => <>{moneda(x.total)}{typeof x.costoEnvio === "number" && x.costoEnvio > 0 ? <><br /><small>Envío {moneda(x.costoEnvio)}</small></> : null}</>, numero: true },
-                { titulo: "Venta / Pago", celda: x => <>{estado(x.estado)} {estado(x.estadoPago)}</> },
-                { titulo: "", celda: x => <Boton onClick={() => void consultar(x.pedidoClienteId!)}>Ver dirección / Despachar</Boton> },
+                { titulo: "Estado", celda: x => x.estadoPedido ? estado(x.estadoPedido) : <>{estado(x.estadoVenta ?? "pendiente")} {estado(x.estadoPago ?? "pendiente")}</> },
+                { titulo: "", celda: x => <Boton onClick={() => void consultar(x.pedidoClienteId)}>Ver dirección / Despachar</Boton> },
               ]}
             />
           )}
