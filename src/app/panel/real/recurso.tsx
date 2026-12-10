@@ -47,14 +47,59 @@ export function Estado({ cargando, error, recargar }: { cargando: boolean; error
 
 export type CampoForm = {
   n: string; t: string; ayuda?: string; opcional?: boolean; solo?: "crear" | "editar";
-  tipo?: "texto" | "numero" | "decimal" | "area" | "fecha" | "si" | "lista" | "varios" | "lineas" | "imagen";
+  tipo?: "texto" | "numero" | "decimal" | "area" | "fecha" | "si" | "lista" | "combo" | "varios" | "lineas" | "imagen";
   categoriaImagen?: "productos" | "insumos" | "comprobantes" | "perfiles";
   opciones?: readonly Opcion[];
+  sugerencias?: readonly string[];
 };
 
 const fechaCorta = (v: unknown) => (typeof v === "string" ? v.slice(0, 10) : "");
+const OTRA_OPCION = "__otra__";
 
-function CampoImagen({
+export function CampoCombo({
+  titulo, nombre, valor = "", opciones, ayuda, required = true, placeholder = "Escribe el valor", ancho,
+}: {
+  titulo: string; nombre: string; valor?: string; opciones: readonly string[]; ayuda?: string; required?: boolean; placeholder?: string; ancho?: boolean;
+}) {
+  const lista = [...new Set(opciones.map(x => x.trim()).filter(Boolean))];
+  const inicial = valor.trim();
+  const estaEnLista = inicial === "" ? lista.length > 0 : lista.some(o => o.toLowerCase() === inicial.toLowerCase());
+  const coincidencia = lista.find(o => o.toLowerCase() === inicial.toLowerCase());
+  const [seleccion, setSeleccion] = useState<string>(inicial === "" ? (lista[0] ?? OTRA_OPCION) : estaEnLista ? (coincidencia ?? inicial) : OTRA_OPCION);
+  const [personalizado, setPersonalizado] = useState<string>(estaEnLista ? "" : inicial);
+  const esOtra = seleccion === OTRA_OPCION;
+  const valorFinal = esOtra ? personalizado : seleccion;
+
+  return (
+    <div className={s.campoCombo} data-ancho={ancho || undefined}>
+      <Etiqueta titulo={titulo} ayuda={ayuda}>
+        <select
+          value={seleccion}
+          onChange={e => setSeleccion(e.target.value)}
+          required={required && !esOtra}
+        >
+          {!required && <option value="">Sin especificar</option>}
+          {lista.map(op => <option key={op} value={op}>{op}</option>)}
+          <option value={OTRA_OPCION}>Otra… (escribir nueva)</option>
+        </select>
+      </Etiqueta>
+      {esOtra && (
+        <input
+          type="text"
+          aria-label={`Nueva ${titulo}`}
+          value={personalizado}
+          onChange={e => setPersonalizado(e.target.value)}
+          placeholder={placeholder}
+          maxLength={150}
+          required={required}
+        />
+      )}
+      <input type="hidden" name={nombre} value={valorFinal} />
+    </div>
+  );
+}
+
+export function CampoImagen({
   c, valorInicial, onSubiendo,
 }: {
   c: CampoForm; valorInicial: string; onSubiendo: (activo: boolean) => void;
@@ -179,7 +224,13 @@ function Control({
     case "fecha": return <Texto type="date" titulo={c.t} nombre={c.n} valor={fechaCorta(v)} ayuda={c.ayuda} required={req} />;
     case "lineas": return <Texto titulo={c.t} nombre={c.n} valor={Array.isArray(v) ? v.join(", ") : ""} ayuda={c.ayuda ?? "Separa los valores con comas."} required={req} ancho />;
     case "lista": return <Lista titulo={c.t} nombre={c.n} valor={v as string ?? ""} opciones={c.opciones ?? []} ayuda={c.ayuda} vacia={req ? undefined : "Ninguno"} />;
-    case "si": return <Etiqueta titulo={c.t} ayuda={c.ayuda}><input type="checkbox" name={c.n} defaultChecked={Boolean(v)} /></Etiqueta>;
+    case "combo": return <CampoCombo titulo={c.t} nombre={c.n} valor={String(v ?? "")} opciones={c.sugerencias ?? (c.opciones ?? []).map(o => String(o[0]))} ayuda={c.ayuda} required={req} />;
+    case "si": return (
+      <label className={s.campoCheck}>
+        <input type="checkbox" name={c.n} defaultChecked={Boolean(v)} />
+        <span>{c.t}{c.ayuda && <small style={{ display: "block" }}>{c.ayuda}</small>}</span>
+      </label>
+    );
     case "varios": {
       const elegidos = new Set((Array.isArray(v) ? v : []).map(Number));
       return (

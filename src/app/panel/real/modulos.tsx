@@ -1,15 +1,17 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { mensajeError } from "@/lib/personal";
 import type { Grupo } from "../gestion/marco-panel";
+import { useApiPersonal } from "../acceso-api";
 import Dialogo from "../dialogo";
 import useConsulta from "../use-consulta";
-import { Boton, Detalles, Tabla, activoInactivo, type Columna } from "../gestion/ui";
+import { Area, Boton, Detalles, Formulario, Lista, Numero, Tabla, Texto, activoInactivo, type Columna, type Opcion } from "../gestion/ui";
 import { fecha, fechaHora, moneda, numero } from "../gestion/textos";
 import { descargarExcel } from "../gestion/excel";
 import { Foto, esImagenValida } from "../gestion/imagen";
 import base from "../centro.module.css";
 import s from "../gestion/gestion.module.css";
-import { Estado, ModuloCrud, ModuloLista, estado, useEnviar, useLista, useOpciones, type ConfigCrud } from "./recurso";
+import { CampoCombo, CampoImagen, Estado, ModuloCrud, ModuloLista, estado, useEnviar, useLista, useOpciones, type ConfigCrud } from "./recurso";
 import { ComprasReal, InventarioReal, ProduccionReal } from "./operacion";
 import { PrestamosReal, VentasReal } from "./comercial";
 import { RepartoReal, VehiculosReal, ZonasReal } from "./logistica";
@@ -45,7 +47,25 @@ export const gruposApi: Grupo[] = [
 ];
 
 /* ---------- Tipos de la API ---------- */
-type Producto = { productoId: number; nombre: string; categoria: string; presentacion: string; precio: number; imagenUrl?: string | null; estado: string; disponible: number; bajoMinimo: boolean; cantidadFormatos: number };
+type Producto = {
+  productoId: number;
+  nombre: string;
+  descripcion?: string | null;
+  categoria: string;
+  presentacion: string;
+  unidadVenta?: string | null;
+  pesoUnitario?: number;
+  precio: number;
+  nivelMinimo?: number;
+  sujetoVencimiento?: boolean;
+  plazoAlertaVencimiento?: number | null;
+  esRetornable?: boolean;
+  imagenUrl?: string | null;
+  estado: string;
+  disponible: number;
+  bajoMinimo: boolean;
+  cantidadFormatos: number;
+};
 type Formato = { formatoId: number; nombre: string; unidadesPorPaquete: number; pesoPaquete: number; precioPaquete: number; estado: string; disponible: number };
 type Proveedor = { proveedorId: number; razonSocial: string; nit: string; nombreContacto: string; correo: string; telefonos: string[]; estado: string };
 type Almacen = { almacenamientoId: number; nombre: string; tipo: string; descripcion: string; capacidad: number | null; estado: string };
@@ -92,42 +112,310 @@ const almacenes: ConfigCrud<Almacen> = {
 
 /* ---------- Pantallas ---------- */
 
+const CATEGORIAS_BASE = [
+  "Agua de mesa",
+  "Agua saborizada",
+  "Equipos y dispensadores",
+  "Hielo",
+  "Pulpas de fruta",
+] as const;
+
+const PRESENTACIONES_BASE = [
+  "Pack de 6 unidades",
+  "Pack de 6 · tapa normal",
+  "Pack de 6 · tapa sport",
+  "Pack de 4 · recargables",
+  "Unidad · no retornable",
+  "Envase nuevo + contenido",
+  "Recarga · botellón retornable",
+  "Bolsa 5 kg",
+  "Bolsa de 1,5 kg",
+  "Bolsa de 1,2 kg",
+  "Pulpa congelada · 200 g",
+  "Base + botellón de 20 litros",
+  "Base dispensadora · sin botellón",
+] as const;
+
+const UNIDADES_VENTA_BASE: readonly Opcion[] = [
+  ["unidad", "Unidad"],
+  ["paquete", "Paquete"],
+  ["pack", "Pack"],
+  ["bolsa", "Bolsa"],
+  ["botellon", "Botellón"],
+  ["caja", "Caja"],
+];
+
 function Catalogo({ permisos }: { permisos: string[] }) {
+  const api = useApiPersonal();
+  const { filas, cargando, error, recargar } = useLista<Producto>("productos");
+  const catQ = useConsulta<string[]>("productos/categorias", []);
   const [formatos, setFormatos] = useState<Producto | null>(null);
-  const config: ConfigCrud<Producto> = {
-    ruta: "productos", id: x => x.productoId, nombre: x => x.nombre, singular: "producto", detalle: true,
-    crear: "productos.crear", editar: "productos.actualizar", buscar: x => `${x.nombre} ${x.categoria} ${x.presentacion}`,
-    columnas: [
-      { titulo: "Producto", celda: x => (
-        <div className={s.conFoto}>
-          {esImagenValida(x.imagenUrl) && <Foto src={x.imagenUrl} alt={x.nombre} lado={44} />}
-          <span><strong>{x.nombre}</strong><br /><small>{x.presentacion}</small></span>
-        </div>
-      ) },
-      { titulo: "Categoría", celda: x => x.categoria },
-      { titulo: "Precio", celda: x => moneda(x.precio), numero: true },
-      { titulo: "Disponible", celda: x => <>{numero(x.disponible)}{x.bajoMinimo && <><br /><small style={{ color: "var(--peligro, #c0392b)" }}>Bajo el mínimo</small></>}</>, numero: true },
-      { titulo: "Estado", celda: x => estado(x.estado) },
-    ],
-    extra: x => permisos.includes("formatos.leer") && <Boton onClick={() => setFormatos(x)}>Formatos ({x.cantidadFormatos})</Boton>,
-    campos: [
-      { n: "nombre", t: "Nombre" }, { n: "categoria", t: "Categoría" }, { n: "presentacion", t: "Presentación" },
-      { n: "descripcion", t: "Descripción", tipo: "area", opcional: true },
-      { n: "unidadVenta", t: "Se vende por", tipo: "lista", opciones: [["unidad", "Unidad"], ["paquete", "Paquete"], ["pack", "Pack"]] },
-      { n: "precio", t: "Precio (Bs)", tipo: "decimal" }, { n: "pesoUnitario", t: "Peso (kg)", tipo: "decimal" },
-      { n: "nivelMinimo", t: "Stock mínimo", tipo: "numero" },
-      { n: "imagenUrl", t: "Imagen del producto", tipo: "imagen", categoriaImagen: "productos", opcional: true, ayuda: "Sube una foto JPG, PNG o WebP (máx. 5 MB), pega una URL o elige una del catálogo oficial." },
-      { n: "sujetoVencimiento", t: "Tiene fecha de vencimiento", tipo: "si" },
-      { n: "plazoAlertaVencimiento", t: "Avisar días antes de vencer", tipo: "numero", opcional: true },
-      { n: "esRetornable", t: "Usa envase retornable", tipo: "si" },
-      { n: "estado", t: "Estado", tipo: "lista", opciones: activoInactivo, solo: "editar" },
-    ],
-  };
+  const [modal, setModal] = useState<null | { modo: "crear" } | { modo: "editar"; producto: Producto }>(null);
+  const [abriendo, setAbriendo] = useState<number | null>(null);
+  const [aviso, setAviso] = useState("");
+  const [errAbrir, setErrAbrir] = useState("");
+
+  const puedeCrear = permisos.includes("productos.crear");
+  const puedeEditar = permisos.includes("productos.actualizar");
+  const puedeVerFormatos = permisos.includes("formatos.leer");
+  const puedeCrearFormato = permisos.includes("formatos.crear");
+
+  const categoriasApi = Array.isArray(catQ.datos) ? catQ.datos : [];
+  const categoriasDisponibles = [...new Set([...CATEGORIAS_BASE, ...categoriasApi, ...filas.map(f => f.categoria)].map(c => c.trim()).filter(Boolean))];
+  const filtroCategorias: Opcion[] = categoriasDisponibles.map(c => [c, c] as const);
+
+  async function abrirEdicion(fila: Producto) {
+    setErrAbrir("");
+    setAviso("");
+    setAbriendo(fila.productoId);
+    try {
+      const detalle = await api<Producto>(`productos/${fila.productoId}`);
+      setModal({ modo: "editar", producto: detalle });
+    } catch (e) {
+      setErrAbrir(mensajeError(e));
+    } finally {
+      setAbriendo(null);
+    }
+  }
+
   return (
     <>
-      <ModuloCrud config={config} permisos={permisos} />
-      {formatos && <Dialogo titulo={`Formatos de ${formatos.nombre}`} cerrar={() => setFormatos(null)}><Formatos producto={formatos} permisos={permisos} /></Dialogo>}
+      <section className={base.surface}>
+        <Estado cargando={cargando} error={error} recargar={recargar} />
+        {errAbrir && <p className={base.error} role="alert">{errAbrir}</p>}
+        {aviso && <p className={base.success} role="status">{aviso}</p>}
+        {!cargando && !error && (
+          <Tabla
+            filas={filas}
+            clave={x => x.productoId}
+            buscar={x => `${x.nombre} ${x.categoria} ${x.presentacion}`}
+            placeholder="Buscar producto, categoría o presentación"
+            vacio="Todavía no hay productos registrados."
+            filtros={[
+              { titulo: "Categoría", opciones: filtroCategorias, cumple: (p, v) => p.categoria === v },
+              { titulo: "Estado", opciones: activoInactivo, cumple: (p, v) => p.estado === v },
+            ]}
+            accion={puedeCrear && (
+              <Boton tipo="principal" onClick={() => setModal({ modo: "crear" })}>
+                + Agregar producto
+              </Boton>
+            )}
+            columnas={[
+              {
+                titulo: "Producto",
+                celda: x => (
+                  <div className={s.conFoto}>
+                    {esImagenValida(x.imagenUrl) && <Foto src={x.imagenUrl} alt={x.nombre} lado={44} />}
+                    <span><strong>{x.nombre}</strong><br /><small>{x.presentacion}</small></span>
+                  </div>
+                ),
+              },
+              { titulo: "Categoría", celda: x => x.categoria },
+              { titulo: "Precio", celda: x => moneda(x.precio), numero: true },
+              {
+                titulo: "Disponible",
+                celda: x => (
+                  <>
+                    {numero(x.disponible)}
+                    {x.bajoMinimo && <><br /><small data-bajo>Bajo el mínimo</small></>}
+                    {x.cantidadFormatos === 0 && <><br /><small data-bajo>Sin formato de venta</small></>}
+                  </>
+                ),
+                numero: true,
+              },
+              { titulo: "Estado", celda: x => estado(x.estado) },
+              {
+                titulo: "",
+                celda: x => (
+                  <span style={{ display: "flex", gap: 6, justifyContent: "end" }}>
+                    {puedeVerFormatos && <Boton onClick={() => setFormatos(x)}>Formatos ({x.cantidadFormatos})</Boton>}
+                    {puedeEditar && (
+                      <Boton disabled={abriendo !== null} onClick={() => void abrirEdicion(x)}>
+                        {abriendo === x.productoId ? "Abriendo…" : "Editar"}
+                      </Boton>
+                    )}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        )}
+      </section>
+
+      {modal && (
+        <ModalProducto
+          modo={modal.modo}
+          producto={modal.modo === "editar" ? modal.producto : null}
+          categorias={categoriasDisponibles}
+          puedeCrearFormato={puedeCrearFormato}
+          cerrar={() => setModal(null)}
+          guardado={msg => {
+            setModal(null);
+            setAviso(msg);
+            recargar();
+            catQ.recargar();
+          }}
+        />
+      )}
+
+      {formatos && (
+        <Dialogo titulo={`Formatos de ${formatos.nombre}`} cerrar={() => setFormatos(null)}>
+          <Formatos producto={formatos} permisos={permisos} />
+        </Dialogo>
+      )}
     </>
+  );
+}
+
+function ModalProducto({
+  modo, producto: p, categorias, puedeCrearFormato, cerrar, guardado,
+}: {
+  modo: "crear" | "editar";
+  producto: Producto | null;
+  categorias: string[];
+  puedeCrearFormato: boolean;
+  cerrar: () => void;
+  guardado: (msg: string) => void;
+}) {
+  const enviar = useEnviar();
+  const [vence, setVence] = useState(modo === "crear" ? true : Boolean(p?.sujetoVencimiento));
+  const [crearFormato, setCrearFormato] = useState(modo === "crear" && puedeCrearFormato);
+  const [subiendoImg, setSubiendoImg] = useState(false);
+
+  const unidadActual = p?.unidadVenta?.trim() || "unidad";
+  const opcionesUnidad: Opcion[] = UNIDADES_VENTA_BASE.some(([k]) => k === unidadActual)
+    ? [...UNIDADES_VENTA_BASE]
+    : [...UNIDADES_VENTA_BASE, [unidadActual, unidadActual] as const];
+
+  return (
+    <Dialogo titulo={modo === "crear" ? "Agregar producto" : `Editar ${p?.nombre ?? "producto"}`} cerrar={cerrar}>
+      <Formulario
+        boton={modo === "crear" ? "Agregar producto" : "Guardar cambios"}
+        cancelar={cerrar}
+        bloqueado={subiendoImg}
+        textoBloqueado="Subiendo imagen…"
+        guardar={async v => {
+          const presentacion = v.texto("presentacion");
+          const pesoUnitario = v.numero("pesoUnitario");
+          const precio = v.numero("precio");
+          const cuerpo: Record<string, unknown> = {
+            nombre: v.texto("nombre"),
+            categoria: v.texto("categoria"),
+            presentacion,
+            descripcion: v.texto("descripcion") || null,
+            unidadVenta: v.opcion("unidadVenta"),
+            precio,
+            pesoUnitario,
+            nivelMinimo: v.numero("nivelMinimo"),
+            imagenUrl: v.texto("imagenUrl") || null,
+            sujetoVencimiento: vence,
+            plazoAlertaVencimiento: vence ? (v.texto("plazoAlertaVencimiento") === "" ? 30 : v.numero("plazoAlertaVencimiento")) : null,
+            esRetornable: v.marcado("esRetornable"),
+            ...(modo === "editar" ? { estado: v.opcion("estado") } : {}),
+          };
+
+          if (modo === "crear") {
+            const creado = await enviar<{ productoId?: number }>("POST", "productos", cuerpo);
+            const nuevoId = creado?.productoId;
+            if (crearFormato && puedeCrearFormato && nuevoId) {
+              const unidades = Math.max(1, v.numero("unidadesPorPaquete") || 1);
+              try {
+                await enviar("POST", `productos/${nuevoId}/formatos`, {
+                  nombre: presentacion || "Presentación estándar",
+                  unidadesPorPaquete: unidades,
+                  pesoPaquete: Number(((pesoUnitario || 1) * unidades).toFixed(3)),
+                  precioPaquete: precio,
+                });
+                guardado("Producto y formato inicial registrados correctamente.");
+                return;
+              } catch {
+                guardado("Producto creado. Crea su formato de venta desde el botón Formatos.");
+                return;
+              }
+            }
+            guardado("Producto registrado correctamente.");
+          } else if (p) {
+            await enviar("PUT", `productos/${p.productoId}`, cuerpo);
+            guardado("Cambios del producto guardados.");
+          }
+        }}
+      >
+        <Texto titulo="Nombre del producto" nombre="nombre" valor={p?.nombre ?? ""} placeholder="Ej. Botella de agua con gas 2 L" required />
+        <CampoCombo
+          titulo="Categoría"
+          nombre="categoria"
+          valor={p?.categoria ?? categorias[0] ?? "Agua de mesa"}
+          opciones={categorias}
+          placeholder="Ej. Agua con gas"
+        />
+        <CampoCombo
+          titulo="Presentación"
+          nombre="presentacion"
+          valor={p?.presentacion ?? ""}
+          opciones={PRESENTACIONES_BASE}
+          placeholder="Ej. Pack de 6 unidades · 2 L"
+        />
+        <Lista titulo="Se vende por" nombre="unidadVenta" valor={unidadActual} opciones={opcionesUnidad} />
+        <Numero titulo="Precio (Bs)" nombre="precio" valor={p?.precio ?? ""} decimales placeholder="Ej. 15.00" />
+        <Numero titulo="Peso unitario (kg)" nombre="pesoUnitario" valor={p?.pesoUnitario ?? 1} decimales />
+        <Numero titulo="Stock mínimo" nombre="nivelMinimo" valor={p?.nivelMinimo ?? 10} ayuda="Genera alerta cuando el stock baje de este límite." />
+        {modo === "editar" && (
+          <Lista titulo="Estado" nombre="estado" valor={p?.estado ?? "activo"} opciones={activoInactivo} />
+        )}
+        <Area titulo="Descripción (opcional)" nombre="descripcion" valor={p?.descripcion ?? ""} />
+        <fieldset className={s.opciones}>
+          <legend>Características</legend>
+          <label>
+            <input type="checkbox" checked={vence} onChange={e => setVence(e.target.checked)} />
+            Tiene fecha de vencimiento
+          </label>
+          <label>
+            <input type="checkbox" name="esRetornable" defaultChecked={Boolean(p?.esRetornable)} />
+            Usa envase retornable
+          </label>
+        </fieldset>
+        {vence && (
+          <Numero
+            titulo="Avisar antes de vencer (días)"
+            nombre="plazoAlertaVencimiento"
+            valor={p?.plazoAlertaVencimiento ?? 30}
+            min={1}
+          />
+        )}
+        {modo === "crear" && puedeCrearFormato && (
+          <>
+            <fieldset className={s.opciones}>
+              <legend>Formato para la tienda en línea</legend>
+              <label>
+                <input type="checkbox" checked={crearFormato} onChange={e => setCrearFormato(e.target.checked)} />
+                Crear formato inicial automáticamente (necesario para vender en tienda)
+              </label>
+            </fieldset>
+            {crearFormato && (
+              <Numero
+                titulo="Unidades por paquete del formato"
+                nombre="unidadesPorPaquete"
+                valor={1}
+                min={1}
+                ayuda="Ej. 1 para venta por unidad/botellón o 6 para un pack de 6."
+              />
+            )}
+          </>
+        )}
+        <CampoImagen
+          c={{
+            n: "imagenUrl",
+            t: "Imagen del producto",
+            tipo: "imagen",
+            categoriaImagen: "productos",
+            opcional: true,
+            ayuda: "Sube una foto desde tu PC o celular (JPG, PNG o WebP, máx. 5 MB), pega una URL o elige del catálogo oficial.",
+          }}
+          valorInicial={p?.imagenUrl ?? ""}
+          onSubiendo={setSubiendoImg}
+        />
+      </Formulario>
+    </Dialogo>
   );
 }
 
@@ -168,7 +456,7 @@ function Insumos({ permisos }: { permisos: string[] }) {
     ],
     campos: [
       { n: "nombre", t: "Nombre" }, { n: "descripcion", t: "Descripción", opcional: true },
-      { n: "unidadMedida", t: "Unidad de medida", ayuda: "Por ejemplo: unidad, litro, kg." },
+      { n: "unidadMedida", t: "Unidad de medida", tipo: "combo", sugerencias: ["unidad", "litro", "kg", "gramo", "paquete", "caja", "bolsa", "metro"], ayuda: "Elige una unidad o escribe otra." },
       { n: "nivelMinimo", t: "Stock mínimo", tipo: "decimal" },
       { n: "imagenUrl", t: "Imagen del insumo", tipo: "imagen", categoriaImagen: "insumos", opcional: true, ayuda: "Sube una foto JPG, PNG o WebP (máx. 5 MB) o pega una URL." },
       { n: "almacenamientoIds", t: "Dónde se guarda", tipo: "varios", opciones: almacenesOp, solo: "crear" },

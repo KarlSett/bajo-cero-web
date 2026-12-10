@@ -74,7 +74,10 @@
 .fotos legend,
 .grupo legend { padding: 0 6px; font-size: 13px; font-weight: 700; }
 .formulario .opciones label { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--suave); font-weight: 500; cursor: pointer; }
-.formulario .opciones input { flex: none; width: 18px; height: 18px; min-height: 0; accent-color: #137cad; }
+.formulario .opciones input,
+.formulario input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; accent-color: #137cad; }
+.campoCheck { display: flex !important; align-items: center; gap: 10px; padding: 11px 13px; border: 1px solid var(--borde); border-radius: 10px; background: var(--suave); font-weight: 600 !important; cursor: pointer; }
+.campoCombo { display: grid; gap: 8px; }
 .opciones small { display: block; }
 .fotos { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 .fotos button { display: grid; place-items: center; padding: 6px; border: 2px solid transparent; border-radius: 12px; background: var(--suave); cursor: pointer; }
