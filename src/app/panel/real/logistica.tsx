@@ -14,11 +14,36 @@ import base from "../centro.module.css";
 import s from "../gestion/gestion.module.css";
 import { Estado, estado, useEnviar, useLista, useOpciones } from "./recurso";
 
-type Zona = { zonaId: number; nombre: string; descripcion?: string | null; limites?: unknown; estado: string; costoEnvio?: number; tarifaActual?: { costo: number } | number };
+type Zona = {
+  zonaId: number;
+  nombre: string;
+  descripcion?: string | null;
+  limites?: unknown;
+  estado: string;
+  costoEnvio?: number;
+  tarifaActual?: { costo: number } | number;
+  tarifas?: { tarifaId: number; costo: number; estado?: string }[];
+};
 type Vehiculo = { vehiculoId: number; placa: string; marca: string; modelo: string; capacidadCarga: number; estadoOperativo: string; vencimientoSoat?: string | null };
-type Repartidor = { repartidorId: number; empleadoId: number; nombre?: string; licencia: string; estado: string };
+type Repartidor = {
+  repartidorId: number;
+  empleadoId: number;
+  empleado?: string;
+  nombre?: string;
+  licencia: string;
+  estado: string;
+  asignacionActiva?: number | null;
+  historialOperativo?: { asignacionId: number; vehiculoId: number; placa?: string; fechaInicio?: string; fechaFin?: string | null }[];
+};
 type Empleado = { empleadoId: number; nombres: string; apellidos: string };
-type Entrega = { entregaId: number; pedidoClienteId?: number; pedidoId?: number; direccion?: string; estado: string };
+type Entrega = {
+  entregaId: number;
+  pedidoClienteId?: number;
+  pedidoId?: number;
+  direccion?: string;
+  pedido?: { destinoDireccion?: string; cliente?: string };
+  estado: string;
+};
 
 const hoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/La_Paz" });
 
@@ -26,9 +51,15 @@ function parsearPoligono(raw: unknown): Punto[] {
   if (!raw) return [];
   try {
     const obj = typeof raw === "string" ? JSON.parse(raw) : raw;
-    const ring = obj?.coordinates?.[0];
+    const ring = Array.isArray(obj) ? obj : obj?.coordinates?.[0];
     if (Array.isArray(ring)) {
-      return ring.filter((p: unknown) => Array.isArray(p) && p.length >= 2).map((p: number[]) => ({ lat: Number(p[1]), lng: Number(p[0]) }));
+      const pts = ring
+        .filter((p: unknown) => Array.isArray(p) && p.length >= 2)
+        .map((p: number[]) => ({ lat: Number(p[1]), lng: Number(p[0]) }));
+      if (pts.length > 3 && pts[0].lat === pts[pts.length - 1].lat && pts[0].lng === pts[pts.length - 1].lng) {
+        return pts.slice(0, -1);
+      }
+      return pts;
     }
   } catch {
     return [];
@@ -71,7 +102,8 @@ export function ZonasReal({ permisos }: { permisos: string[] }) {
             {
               titulo: "Tarifa",
               celda: x => {
-                const t = x.tarifaActual ?? x.costoEnvio;
+                const vigente = x.tarifas?.find(tf => tf.estado === "activa") ?? x.tarifas?.[0];
+                const t = x.tarifaActual ?? x.costoEnvio ?? vigente?.costo;
                 return t === undefined || t === null ? "—" : moneda(typeof t === "object" ? t.costo : t);
               },
               numero: true,
@@ -209,11 +241,11 @@ export function VehiculosReal({ permisos }: { permisos: string[] }) {
                   <Tabla
                     filas={repQ.filas}
                     clave={x => x.repartidorId}
-                    buscar={x => `${x.nombre ?? ""} ${x.licencia}`}
+                    buscar={x => `${x.empleado ?? x.nombre ?? ""} ${x.licencia}`}
                     vacio="Sin repartidores registrados."
                     accion={gestionar && <Boton tipo="principal" onClick={() => setEditRep("nuevo")}>+ Nuevo repartidor</Boton>}
                     columnas={[
-                      { titulo: "Repartidor", celda: x => <strong>{x.nombre ?? `Empleado #${x.empleadoId}`}</strong> },
+                      { titulo: "Repartidor", celda: x => <strong>{x.empleado ?? x.nombre ?? `Empleado #${x.empleadoId}`}</strong> },
                       { titulo: "Licencia", celda: x => x.licencia },
                       { titulo: "Estado", celda: x => estado(x.estado) },
                       { titulo: "", celda: x => gestionar && <Boton onClick={() => setEditRep(x)}>Editar</Boton> },
@@ -238,12 +270,37 @@ export function VehiculosReal({ permisos }: { permisos: string[] }) {
                   }}
                 >
                   <Lista titulo="Vehículo" nombre="vehiculoId" vacia="Elegir" opciones={vehQ.filas.map(v => [v.vehiculoId, `${v.placa} · ${v.marca}`])} />
-                  <Lista titulo="Repartidor" nombre="repartidorId" vacia="Elegir" opciones={repQ.filas.map(r => [r.repartidorId, r.nombre ?? `Repartidor #${r.repartidorId}`])} />
+                  <Lista titulo="Repartidor" nombre="repartidorId" vacia="Elegir" opciones={repQ.filas.map(r => [r.repartidorId, r.empleado ?? r.nombre ?? `Repartidor #${r.repartidorId}`])} />
                 </Formulario>
               </Seccion>
-              <Seccion titulo="Cerrar asignación">
+              <Seccion titulo="Asignaciones activas / cerrar">
+                <ul className={s.resumenLineas} style={{ marginBottom: 14 }}>
+                  {repQ.filas.filter(r => r.asignacionActiva).map(r => {
+                    const actual = r.historialOperativo?.find(h => h.asignacionId === r.asignacionActiva);
+                    return (
+                      <li key={r.repartidorId}>
+                        <span>
+                          <b>#{r.asignacionActiva} · {r.empleado ?? r.nombre ?? `Repartidor #${r.repartidorId}`}</b>
+                          {actual?.placa && <small>Vehículo {actual.placa}</small>}
+                        </span>
+                        <Boton
+                          tipo="peligro"
+                          onClick={async () => {
+                            await enviar("POST", `logistica/asignaciones/${r.asignacionActiva}/cerrar`);
+                            setAviso(`Asignación #${r.asignacionActiva} cerrada.`);
+                            repQ.recargar();
+                            vehQ.recargar();
+                          }}
+                        >
+                          Cerrar
+                        </Boton>
+                      </li>
+                    );
+                  })}
+                  {!repQ.filas.some(r => r.asignacionActiva) && <li>Sin asignaciones activas.</li>}
+                </ul>
                 <div className={base.form}>
-                  <label>ID asignación<input type="number" min={1} value={cerrarId} onChange={e => setCerrarId(e.target.value)} /></label>
+                  <label>O cerrar por ID<input type="number" min={1} value={cerrarId} onChange={e => setCerrarId(e.target.value)} /></label>
                   <Boton
                     tipo="peligro"
                     disabled={!cerrarId}
@@ -251,6 +308,8 @@ export function VehiculosReal({ permisos }: { permisos: string[] }) {
                       await enviar("POST", `logistica/asignaciones/${cerrarId}/cerrar`);
                       setAviso(`Asignación #${cerrarId} cerrada.`);
                       setCerrarId("");
+                      repQ.recargar();
+                      vehQ.recargar();
                     }}
                   >
                     Cerrar asignación
@@ -506,7 +565,7 @@ function TabMisEntregas({ gestionar, avisar }: { gestionar: boolean; avisar: (m:
           columnas={[
             { titulo: "Entrega", celda: x => `#${x.entregaId}` },
             { titulo: "Pedido", celda: x => `#${x.pedidoClienteId ?? x.pedidoId ?? "—"}` },
-            { titulo: "Dirección", celda: x => x.direccion ?? "—" },
+            { titulo: "Dirección", celda: x => x.direccion ?? x.pedido?.destinoDireccion ?? "—" },
             { titulo: "Estado", celda: x => estado(x.estado) },
             {
               titulo: "",

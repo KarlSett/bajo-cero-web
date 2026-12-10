@@ -7,10 +7,10 @@ import useConsulta from "../use-consulta";
 import { Area, Boton, Campo as Etiqueta, Formulario, Insignia, Lista, Numero, Tabla, Texto, type Columna, type Opcion, type Valores } from "../gestion/ui";
 import base from "../centro.module.css";
 
-/** La API responde con una lista o con { items, paginacion }. Se piden hasta 200 registros. */
-type Respuesta<T> = T[] | { items: T[] };
+/** La API responde con una lista, con { items, paginacion } o con { entregas }. Se piden hasta 200 registros. */
+type Respuesta<T> = T[] | { items?: T[]; entregas?: T[] };
 export const conTamano = (ruta: string) => `${ruta}${ruta.includes("?") ? "&" : "?"}pagina=1&tamano=200`;
-const filasDe = <T,>(datos: Respuesta<T>) => (Array.isArray(datos) ? datos : datos.items ?? []);
+const filasDe = <T,>(datos: Respuesta<T>) => (Array.isArray(datos) ? datos : datos.items ?? datos.entregas ?? []);
 
 /** Lee una lista de la API. `paginada` agrega pagina/tamano a la ruta. */
 export function useLista<T>(ruta: string, paginada = true) {

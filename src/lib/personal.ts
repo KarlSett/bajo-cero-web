@@ -1,7 +1,7 @@
 export type Permiso = { permisoId: number; codigo: string; descripcion: string };
 export type Rol = { rolId: number; nombre: string; descripcion: string; estado: string; permisos?: string[]; cantidadPermisos?: number; empleadosVigentes?: number };
 export type Vigencia = { rolId: number; nombre: string; fechaInicio: string; fechaFin: string | null; vigente: boolean };
-export type Empleado = { empleadoId: number; nombres: string; apellidos: string; ci: string; nombreUsuario: string; estado: string; ingresoFecha: string; roles: Vigencia[] };
+export type Empleado = { empleadoId: number; nombres: string; apellidos: string; ci: string; nombreUsuario: string; estado: string; ingresoFecha: string; roles: Vigencia[]; rolesVigentes?: string[] };
 export type Pagina<T> = { items: T[]; paginacion?: { pagina: number; total: number; totalPaginas: number } };
 
 export class ErrorPersonal extends Error {

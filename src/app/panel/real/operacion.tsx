@@ -23,6 +23,7 @@ type Compra = {
   fechaRecepcionEsperada?: string | null;
   estado: string;
   total?: number;
+  importe?: number;
   observaciones?: string | null;
 };
 
@@ -77,7 +78,7 @@ export function ComprasReal({ permisos }: { permisos: string[] }) {
             { titulo: "N.º", celda: x => <strong>#{x.pedidoCompraId ?? x.pedidoId}</strong> },
             { titulo: "Proveedor", celda: x => x.proveedor ?? `#${x.proveedorId ?? "—"}` },
             { titulo: "Fecha", celda: x => fecha(x.fechaPedido) },
-            { titulo: "Total", celda: x => (x.total === undefined ? "—" : moneda(x.total)), numero: true },
+            { titulo: "Total", celda: x => { const monto = x.total ?? x.importe; return monto === undefined ? "—" : moneda(monto); }, numero: true },
             { titulo: "Estado", celda: x => estado(x.estado) },
             {
               titulo: "",
@@ -595,7 +596,7 @@ export function InventarioReal({ permisos }: { permisos: string[] }) {
                 clave={x => JSON.stringify(x)}
                 vacio="No hay movimientos registrados."
                 columnas={[
-                  { titulo: "Fecha", celda: x => fechaHora(String(x.fecha ?? x.fechaMovimiento ?? "")) },
+                  { titulo: "Fecha", celda: x => fechaHora(String(x.fechaHora ?? x.fecha ?? x.fechaMovimiento ?? "")) },
                   { titulo: "Tipo", celda: x => String(x.tipo ?? x.operacion ?? "—") },
                   { titulo: "Artículo", celda: x => String(x.producto ?? x.insumo ?? x.articulo ?? "—") },
                   { titulo: "Cantidad", celda: x => numero(Number(x.cantidad ?? 0)), numero: true },
