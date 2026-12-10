@@ -7,6 +7,7 @@ export type Sesion = {
   id: number;
   usuario: string;
   nombre: string;
+  token?: string;
   roles: string[];
   permisos: string[];
   cliente?: { tipo: string; razonSocial: string; ci: string; nit: string; telefono: string; correo: string };
@@ -44,11 +45,27 @@ export function encabezadosApi(extra: Record<string, string> = {}): Record<strin
   return clave ? { ...extra, "X-Api-Key": clave } : extra;
 }
 
+/** Envía Authorization: Bearer <jwt> si existe token en la cookie cifrada; si no, usa el header de actor. */
+export function encabezadosActor(sesion: Pick<Sesion, "tipo" | "id" | "token">, extra: Record<string, string> = {}): Record<string, string> {
+  const auth: Record<string, string> = sesion.token
+    ? { Authorization: `Bearer ${sesion.token}` }
+    : { [sesion.tipo === "empleado" ? "X-Empleado-Id" : "X-Cliente-Id"]: String(sesion.id) };
+  return encabezadosApi({ ...extra, ...auth });
+}
+
+/** Elimina el JWT privado antes de serializar la sesión hacia el navegador. */
+export function sesionPublica(sesion: Sesion | null): Omit<Sesion, "token"> | null {
+  if (!sesion) return null;
+  const { token: _oculto, ...publica } = sesion;
+  void _oculto;
+  return publica;
+}
+
 export async function consultarApi(ruta: string, sesion: Sesion) {
   const base = process.env.NEXT_PUBLIC_API_URL;
   if (!base) throw new Error("La conexión con el servidor no está configurada.");
   const respuesta = await fetch(new URL(ruta, base), {
-    headers: encabezadosApi({ [sesion.tipo === "empleado" ? "X-Empleado-Id" : "X-Cliente-Id"]: String(sesion.id) }),
+    headers: encabezadosActor(sesion),
     cache: "no-store", signal: AbortSignal.timeout(20000),
   });
   const datos = await respuesta.json().catch(() => ({}));

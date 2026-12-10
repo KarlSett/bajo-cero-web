@@ -18,7 +18,10 @@ export default async function Checkout() {
           <h1>Confirma tu pedido.</h1>
           <p>Hola, {sesion.nombre}. Elige la entrega y forma de pago para enviar tu pedido.</p>
         </header>
-        <CheckoutReal nombreCliente={sesion.nombre} />
+        <CheckoutReal
+          nombreCliente={sesion.nombre}
+          telefonoCliente={sesion.cliente?.telefono ?? ""}
+        />
       </main>
     </Marco>
   );

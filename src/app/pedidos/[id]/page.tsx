@@ -9,15 +9,22 @@ import AccionesPedido from "./acciones-pedido";
 
 export const metadata: Metadata = { title: "Seguimiento de pedido", robots: { index: false, follow: false } };
 
-type Evento = { estado?: string; fecha?: string; fechaHora?: string; observacion?: string };
-type Linea = { producto?: string; formato?: string; cantidad?: number; cantidadPaquetes?: number; precioUnitarioCobrado?: number; importe?: number };
+type Evento = { estado?: string; estadoNuevo?: string; fecha?: string; fechaHora?: string; observacion?: string };
+type Linea = { producto?: string; formato?: string; cantidad?: number; cantidadPaquetes?: number; precioUnitarioCobrado?: number; precioUnitario?: number; importe?: number };
 
-export default async function DetallePedidoCliente({ params }: { params: Promise<{ id: string }> }) {
+export default async function DetallePedidoCliente({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ pagar?: string }>;
+}) {
   const sesion = await leerSesion();
   if (!sesion) redirect("/login");
   if (sesion.tipo !== "cliente") redirect("/panel");
 
   const { id } = await params;
+  const { pagar } = await searchParams;
   if (!/^\d+$/.test(id)) notFound();
   const pedidoId = Number(id);
 
@@ -40,10 +47,20 @@ export default async function DetallePedidoCliente({ params }: { params: Promise
     seguimiento = resSeg.value as Record<string, unknown>;
   }
 
-  const estado = String(pedido?.estado ?? seguimiento?.estado ?? "pendiente");
+  const estado = String(seguimiento?.estado ?? pedido?.estado ?? "pendiente");
   const total = typeof pedido?.total === "number" ? pedido.total : null;
-  const saldo = typeof pedido?.saldo === "number" ? pedido.saldo : 0;
-  const ventaId = typeof pedido?.ventaId === "number" ? pedido.ventaId : null;
+  const saldo =
+    typeof seguimiento?.saldoPendiente === "number"
+      ? seguimiento.saldoPendiente
+      : typeof pedido?.saldo === "number"
+        ? pedido.saldo
+        : total ?? 0;
+  const ventaId =
+    typeof pedido?.ventaId === "number"
+      ? pedido.ventaId
+      : typeof seguimiento?.ventaId === "number"
+        ? seguimiento.ventaId
+        : null;
   const lineas: Linea[] = Array.isArray(pedido?.lineas) ? (pedido.lineas as Linea[]) : [];
   const eventos: Evento[] = Array.isArray(seguimiento?.historial)
     ? (seguimiento.historial as Evento[])
@@ -128,7 +145,13 @@ export default async function DetallePedidoCliente({ params }: { params: Promise
                 </div>
               )}
 
-              <AccionesPedido pedidoId={pedidoId} ventaId={ventaId} estado={estado} saldo={saldo} />
+              <AccionesPedido
+                pedidoId={pedidoId}
+                ventaId={ventaId}
+                estado={estado}
+                saldo={saldo}
+                abrirQrInicial={pagar === "qr"}
+              />
             </section>
 
             <aside className={styles.resumen}>
@@ -137,7 +160,7 @@ export default async function DetallePedidoCliente({ params }: { params: Promise
                 <dl className={styles.datosCuenta}>
                   {eventos.map((ev, idx) => (
                     <div key={idx}>
-                      <dt>{ev.estado ?? "Actualización"}</dt>
+                      <dt>{ev.estadoNuevo ?? ev.estado ?? "Actualización"}</dt>
                       <dd>
                         {ev.fechaHora || ev.fecha
                           ? new Date(String(ev.fechaHora ?? ev.fecha)).toLocaleString("es-BO")

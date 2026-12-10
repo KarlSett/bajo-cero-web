@@ -576,7 +576,7 @@ function TabPedidosWeb({ avisar }: { avisar: (m: string) => void }) {
             {JSON.stringify(pedido, null, 2)}
           </pre>
           <div className={base.actions}>
-            {["en_preparacion", "listo", "listo_retiro"].map(est => (
+            {["en_preparacion", "pendiente_reparto", "listo_retiro"].map(est => (
               <Boton key={est} onClick={async () => {
                 const id = Number(pedido.pedidoClienteId ?? pedido.pedidoId ?? pedidoId);
                 await enviar("POST", `pedidos/${id}/estado`, { estado: est });

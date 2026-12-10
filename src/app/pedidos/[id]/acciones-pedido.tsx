@@ -1,36 +1,68 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { apiCliente } from "@/lib/cliente";
+import { apiCliente, detalleCamposError, subirArchivo } from "@/lib/cliente";
 import styles from "../../tienda/tienda.module.css";
+
+type PagoQrRespuesta = {
+  pagoId?: number;
+  qrReferencia?: string;
+  glosa?: string;
+  estado?: string;
+};
 
 export default function AccionesPedido({
   pedidoId,
   ventaId,
   estado,
   saldo,
+  abrirQrInicial = false,
 }: {
   pedidoId: number;
   ventaId: number | null;
   estado: string;
   saldo: number;
+  abrirQrInicial?: boolean;
 }) {
   const router = useRouter();
   const [motivo, setMotivo] = useState("");
   const [mostrarCancelar, setMostrarCancelar] = useState(false);
-  const [mostrarQr, setMostrarQr] = useState(false);
+  const [mostrarQr, setMostrarQr] = useState(abrirQrInicial && ventaId !== null && saldo > 0);
   const [importe, setImporte] = useState(saldo > 0 ? String(saldo) : "");
   const [comprobanteUrl, setComprobanteUrl] = useState("");
+  const [archivoQr, setArchivoQr] = useState<File | null>(null);
+  const [qrGenerado, setQrGenerado] = useState<PagoQrRespuesta | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
+  const [erroresCampos, setErroresCampos] = useState<string[]>([]);
   const [aviso, setAviso] = useState("");
 
-  const puedeCancelar = !["despachado", "entregado", "retirado", "cancelado"].includes(estado.toLowerCase());
+  const estadoBajo = estado.toLowerCase();
+  const esBorrador = estadoBajo === "borrador";
+  const puedeCancelar = !["en_camino", "despachado", "entregado", "retirado", "cancelado"].includes(estadoBajo);
+
+  async function confirmarBorrador() {
+    setOcupado(true);
+    setError("");
+    setErroresCampos([]);
+    setAviso("");
+    try {
+      await apiCliente(`pedidos/${pedidoId}/confirmar`, { method: "POST", body: JSON.stringify({}) });
+      setAviso("Pedido confirmado y stock reservado.");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo confirmar el pedido.");
+      setErroresCampos(detalleCamposError(err));
+    } finally {
+      setOcupado(false);
+    }
+  }
 
   async function cancelar(e: FormEvent) {
     e.preventDefault();
     setOcupado(true);
     setError("");
+    setErroresCampos([]);
     setAviso("");
     try {
       await apiCliente(`pedidos/${pedidoId}/cancelar`, {
@@ -42,6 +74,7 @@ export default function AccionesPedido({
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo cancelar el pedido.");
+      setErroresCampos(detalleCamposError(err));
     } finally {
       setOcupado(false);
     }
@@ -52,28 +85,29 @@ export default function AccionesPedido({
     if (!ventaId) return;
     setOcupado(true);
     setError("");
+    setErroresCampos([]);
     setAviso("");
     try {
-      const pago = await apiCliente<{ pagoId?: number }>(`ventas/${ventaId}/pagos`, {
+      let imagenUrl = comprobanteUrl.trim() || undefined;
+      if (archivoQr) {
+        const subido = await subirArchivo(archivoQr, "comprobantes");
+        imagenUrl = subido.url;
+      }
+      const res = await apiCliente<PagoQrRespuesta>(`clientes/yo/ventas/${ventaId}/pagos/qr`, {
         method: "POST",
         body: JSON.stringify({
-          importe: Number(importe),
-          medio: "qr",
-          estado: "pendiente",
+          ...(importe ? { importe: Number(importe) } : {}),
+          ...(imagenUrl ? { imagenUrl } : {}),
         }),
       });
-      if (pago?.pagoId && comprobanteUrl.trim()) {
-        await apiCliente(`ventas/${ventaId}/pagos/${pago.pagoId}/comprobante`, {
-          method: "POST",
-          body: JSON.stringify({ imagenUrl: comprobanteUrl.trim() }),
-        });
-      }
-      setMostrarQr(false);
+      setQrGenerado(res);
+      setArchivoQr(null);
       setComprobanteUrl("");
-      setAviso("Comprobante QR enviado para revisión.");
+      setAviso("Pago QR registrado para revisión.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo registrar el comprobante QR.");
+      setError(err instanceof Error ? err.message : "No se pudo registrar el pago QR.");
+      setErroresCampos(detalleCamposError(err));
     } finally {
       setOcupado(false);
     }
@@ -82,20 +116,41 @@ export default function AccionesPedido({
   return (
     <div style={{ display: "grid", gap: 14, marginTop: 24 }}>
       {error && (
-        <p role="alert" className={`${styles.mensaje} ${styles.error}`}>
-          {error}
-        </p>
+        <div role="alert" className={`${styles.mensaje} ${styles.error}`}>
+          <strong>{error}</strong>
+          {erroresCampos.length > 0 && (
+            <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+              {erroresCampos.map((c, i) => (
+                <li key={i}>{c}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {aviso && (
         <p role="status" className={styles.mensaje}>
           {aviso}
         </p>
       )}
+      {qrGenerado && (
+        <div className={styles.resumen}>
+          <p style={{ margin: 0 }}>
+            <strong>Pago #{qrGenerado.pagoId}</strong> ({qrGenerado.estado ?? "pendiente_revision"})
+            {qrGenerado.qrReferencia ? <> · Ref: <code>{qrGenerado.qrReferencia}</code></> : null}
+            {qrGenerado.glosa ? <><br /><small>{qrGenerado.glosa}</small></> : null}
+          </p>
+        </div>
+      )}
 
       <div className={styles.cuentaNav} style={{ margin: 0 }}>
+        {esBorrador && (
+          <button type="button" className={styles.botonPrincipal} disabled={ocupado} onClick={confirmarBorrador}>
+            {ocupado ? "Confirmando…" : "Confirmar pedido"}
+          </button>
+        )}
         {ventaId !== null && saldo > 0 && (
           <button type="button" className={styles.botonPrincipal} onClick={() => setMostrarQr((v) => !v)}>
-            {mostrarQr ? "Cerrar pago QR" : "Enviar comprobante QR"}
+            {mostrarQr ? "Cerrar pago QR" : "Pagar / enviar comprobante QR"}
           </button>
         )}
         {puedeCancelar && (
@@ -107,25 +162,31 @@ export default function AccionesPedido({
 
       {mostrarQr && ventaId !== null && (
         <form onSubmit={enviarQr} className={styles.resumen} style={{ display: "grid", gap: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 16 }}>Registrar comprobante QR</h3>
+          <h3 style={{ margin: 0, fontSize: 16 }}>Registrar pago QR</h3>
           <input
             type="number"
             step="0.01"
             min="0.01"
-            required
             value={importe}
             onChange={(e) => setImporte(e.target.value)}
-            placeholder="Importe pagado (Bs)"
+            placeholder="Importe pagado en Bs (opcional: usa el saldo)"
           />
+          <label style={{ display: "grid", gap: 6 }}>
+            <span>Subir comprobante (imagen o PDF, máx. 5 MB)</span>
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,.pdf"
+              onChange={(e) => setArchivoQr(e.target.files?.[0] ?? null)}
+            />
+          </label>
           <input
             type="url"
-            required
             value={comprobanteUrl}
             onChange={(e) => setComprobanteUrl(e.target.value)}
-            placeholder="URL de la imagen del comprobante QR"
+            placeholder="O pega la URL del comprobante (opcional)"
           />
           <button type="submit" className={styles.botonPrincipal} disabled={ocupado}>
-            {ocupado ? "Enviando…" : "Enviar para revisión"}
+            {ocupado ? "Enviando…" : "Enviar pago QR para revisión"}
           </button>
         </form>
       )}
@@ -137,7 +198,8 @@ export default function AccionesPedido({
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
             maxLength={240}
-            placeholder="Motivo de cancelación (opcional)"
+            required
+            placeholder="Motivo de cancelación"
           />
           <button type="submit" className={styles.botonSecundario} disabled={ocupado}>
             {ocupado ? "Cancelando…" : "Confirmar cancelación"}

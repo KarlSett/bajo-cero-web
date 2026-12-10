@@ -1,46 +1,46 @@
 /**
  * Operaciones de la API de Render habilitadas para clientes autenticados mediante /api/cliente/[...ruta].
- * Las rutas son relativas a /api/ y ":id" representa un entero positivo.
+ * Alineado con ENDPOINTS.md. Las rutas son relativas a /api/ y ":id" representa un entero positivo.
  */
 type MetodoCliente = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type OperacionCliente = readonly [metodo: MetodoCliente, ruta: string];
 
 const operacionesCliente: readonly OperacionCliente[] = [
-  // Contexto y perfil propio
+  // Contexto y ficha propia
   ["GET", "auth/contexto"],
-  ["GET", "clientes/yo"],
-  ["PUT", "clientes/yo"],
+  ["GET", "clientes/:id"],
 
   // Direcciones del cliente
   ["GET", "clientes/yo/direcciones"],
   ["POST", "clientes/yo/direcciones"],
   ["PUT", "clientes/yo/direcciones/:id"],
-  ["DELETE", "clientes/yo/direcciones/:id"],
 
-  // Historiales, saldos, crédito, envases y notificaciones propias
+  // Historiales, saldos y notificaciones propias
   ["GET", "clientes/yo/historial"],
   ["GET", "clientes/yo/historial/compras"],
   ["GET", "clientes/yo/historial/pedidos"],
-  ["GET", "clientes/yo/credito"],
   ["GET", "clientes/yo/saldos"],
-  ["GET", "clientes/yo/prestamos"],
   ["GET", "clientes/yo/notificaciones"],
+  ["POST", "clientes/yo/notificaciones/:id/leer"],
 
-  // Pedidos del cliente
-  ["GET", "pedidos"],
+  // Pagos QR y cuotas de sus ventas
+  ["GET", "clientes/yo/ventas/:id/pagos"],
+  ["POST", "clientes/yo/ventas/:id/pagos/qr"],
+  ["POST", "clientes/yo/ventas/:id/pagos/:id/comprobante"],
+  ["GET", "clientes/yo/ventas/:id/cuotas"],
+  ["POST", "clientes/yo/ventas/:id/cuotas"],
+
+  // Pedidos web (cotizar, borrador, confirmar, seguimiento, cancelar)
+  ["POST", "pedidos/cotizar"],
   ["POST", "pedidos"],
+  ["POST", "pedidos/:id/confirmar"],
   ["GET", "pedidos/:id"],
   ["GET", "pedidos/:id/seguimiento"],
+  ["GET", "pedidos/:id/seguimiento/stream"],
   ["POST", "pedidos/:id/cancelar"],
 
-  // Pagos QR y comprobantes de sus compras
-  ["GET", "ventas/:id/comprobante"],
-  ["POST", "ventas/:id/pagos"],
-  ["POST", "ventas/:id/pagos/:id/comprobante"],
-
-  // Datos comerciales necesarios para cotizar en checkout
+  // Promociones aplicables
   ["GET", "promociones/aplicables"],
-  ["GET", "logistica/zonas"],
 ];
 
 const patronesCliente = operacionesCliente.map(([metodo, ruta]) => ({

@@ -1,5 +1,5 @@
 import { permisoDe } from "@/lib/contrato-api";
-import { cerrarSesion, consultarContextoAuth, encabezadosApi, invalidarContextoAuth, leerSesion } from "@/lib/sesion";
+import { cerrarSesion, consultarContextoAuth, encabezadosActor, invalidarContextoAuth, leerSesion } from "@/lib/sesion";
 
 export const maxDuration = 60;
 
@@ -26,14 +26,15 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
     const query = new URL(request.url).searchParams;
     for (const clave of filtros) if (query.has(clave)) destino.searchParams.set(clave, query.get(clave)!);
     const inicio = Date.now();
-    const opciones = { headers: encabezadosApi({ "Content-Type": "application/json", "X-Empleado-Id": String(sesion.id) }), cache: "no-store" as const, signal: AbortSignal.any([cancelacion.signal, AbortSignal.timeout(55000)]) };
+    const opciones = { headers: encabezadosActor(sesion, { "Content-Type": "application/json" }), cache: "no-store" as const, signal: AbortSignal.any([cancelacion.signal, AbortSignal.timeout(55000)]) };
     // Las lecturas se preparan en paralelo y reutilizan el contexto reciente (10 s) deduplicando solicitudes concurrentes.
     // Las escrituras SIEMPRE validan permisos en vivo en Render antes de contactar su endpoint.
     const [contexto, lectura] = request.method === "GET"
       ? await Promise.all([consultarContextoAuth(sesion, false), fetch(destino, opciones)])
       : [await consultarContextoAuth(sesion, true), null];
     const permisos: string[] = Array.isArray(contexto.permisos) ? contexto.permisos.map((p: string | { codigo: string }) => typeof p === "string" ? p : p.codigo) : [];
-    if (permiso && !permisos.includes(permiso)) return Response.json({ mensaje: "Tu cuenta no tiene permiso para realizar esta operación." }, { status: 403 });
+    const autorizado = !permiso || (typeof permiso === "string" ? permisos.includes(permiso) : permiso.some(p => permisos.includes(p)));
+    if (!autorizado) return Response.json({ mensaje: "Tu cuenta no tiene permiso para realizar esta operación." }, { status: 403 });
     let cuerpo: unknown;
     if (request.method !== "GET") {
       invalidarContextoAuth(sesion);

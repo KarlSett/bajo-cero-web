@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { consultarContextoAuth, leerSesion } from "@/lib/sesion";
+import { consultarContextoAuth, leerSesion, sesionPublica } from "@/lib/sesion";
 import PanelCliente from "./panel-cliente";
 import Loading from "./loading";
 
@@ -20,5 +20,5 @@ export default async function Panel() {
     if (e && typeof e === "object" && "estado" in e && (e.estado === 401 || e.estado === 403)) redirect("/login?tipo=empleado&sesion=expirada");
     error = "No se pudo actualizar el acceso desde Render. Vuelve a cargar el panel para consultar los permisos vigentes.";
   }
-  return <Suspense fallback={<Loading />}><PanelCliente key={`${sesion.id}:${sesion.permisos.join(",")}`} sesionInicial={sesion} errorInicial={error} /></Suspense>;
+  return <Suspense fallback={<Loading />}><PanelCliente key={`${sesion.id}:${sesion.permisos.join(",")}`} sesionInicial={sesionPublica(sesion)!} errorInicial={error} /></Suspense>;
 }

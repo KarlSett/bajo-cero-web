@@ -3,7 +3,7 @@
  * Las rutas son relativas a /api/ y ":id" representa un número. Fuente: BajoCero_API_Server.http.
  * `null` = solo necesita una sesión del personal (la API filtra el resultado según los permisos).
  */
-type Operacion = readonly [metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", ruta: string, permiso: string | null];
+type Operacion = readonly [metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", ruta: string, permiso: string | readonly string[] | null];
 
 const operaciones: readonly Operacion[] = [
   ["GET", "auth/contexto", null],
@@ -75,7 +75,9 @@ const operaciones: readonly Operacion[] = [
   ["POST", "promociones", "promociones.crear"], ["PUT", "promociones/:id", "promociones.actualizar"],
 
   // Pedidos y reembolsos
-  ["GET", "pedidos", "pedidos.gestionar"], ["GET", "pedidos/:id", "pedidos.gestionar"], ["GET", "pedidos/:id/seguimiento", "pedidos.gestionar"],
+  ["GET", "pedidos", ["pedidos.gestionar", "ventas.leer"]], ["GET", "pedidos/:id", ["ventas.leer", "pedidos.gestionar"]], ["GET", "pedidos/:id/seguimiento", ["ventas.leer", "pedidos.gestionar"]],
+  ["GET", "pedidos/:id/seguimiento/stream", ["logistica.leer", "ventas.leer"]],
+  ["POST", "pedidos/:id/confirmar", "pedidos.gestionar"],
   ["POST", "pedidos/:id/estado", "pedidos.gestionar"], ["POST", "pedidos/:id/retiro", "pedidos.gestionar"],
   ["POST", "pedidos/:id/cancelar", "pedidos.gestionar"], ["POST", "pedidos/:id/reasignar-lotes", "pedidos.gestionar"],
   ["GET", "reembolsos", "reportes.leer"], ["POST", "reembolsos", "pedidos.gestionar"], ["POST", "reembolsos/:id/revision", "pedidos.gestionar"],
@@ -83,18 +85,20 @@ const operaciones: readonly Operacion[] = [
   // Logística y reparto
   ["GET", "logistica/zonas", "logistica.leer"], ["GET", "logistica/tarifas", "logistica.leer"],
   ["GET", "logistica/vehiculos", "logistica.leer"], ["GET", "logistica/repartidores", "logistica.leer"],
-  ["GET", "logistica/asignaciones", "logistica.leer"], ["GET", "logistica/recorridos", "logistica.leer"], ["GET", "logistica/recorridos/:id", "logistica.leer"],
+  ["GET", "logistica/asignaciones", "logistica.leer"], ["GET", "logistica/recorridos", "logistica.leer"],
+  ["GET", "logistica/recorridos/stream", "logistica.leer"], ["GET", "logistica/recorridos/:id", "logistica.leer"],
   ["POST", "logistica/zonas", "logistica.gestionar"], ["PUT", "logistica/zonas/:id", "logistica.gestionar"],
   ["POST", "logistica/tarifas", "logistica.gestionar"], ["PUT", "logistica/tarifas/:id", "logistica.gestionar"],
   ["POST", "logistica/vehiculos", "logistica.gestionar"], ["PUT", "logistica/vehiculos/:id", "logistica.gestionar"],
   ["POST", "logistica/repartidores", "logistica.gestionar"], ["PUT", "logistica/repartidores/:id", "logistica.gestionar"],
   ["POST", "logistica/asignaciones", "logistica.gestionar"], ["POST", "logistica/asignaciones/:id/cerrar", "logistica.gestionar"],
-  ["POST", "logistica/recorridos", "logistica.gestionar"], ["POST", "logistica/recorridos/:id/pedidos", "logistica.gestionar"],
-  ["POST", "logistica/recorridos/:id/carga", "logistica.gestionar"], ["POST", "logistica/recorridos/:id/cierre", "logistica.gestionar"],
-  ["POST", "logistica/recorridos/:id/cancelar", "logistica.gestionar"],
+  ["POST", "logistica/recorridos", ["reparto.ejecutar", "logistica.gestionar"]], ["POST", "logistica/recorridos/:id/pedidos", ["reparto.ejecutar", "logistica.gestionar"]],
+  ["POST", "logistica/recorridos/:id/carga", ["reparto.ejecutar", "logistica.gestionar"]], ["POST", "logistica/recorridos/:id/cierre", ["reparto.ejecutar", "logistica.gestionar"]],
+  ["POST", "logistica/recorridos/:id/cancelar", ["reparto.ejecutar", "logistica.gestionar"]],
   ["GET", "reparto/entregas/mias", "reparto.ejecutar"], ["POST", "reparto/entregas/:id/estado", "reparto.ejecutar"],
   ["POST", "reparto/entregas/:id/confirmar", "reparto.ejecutar"], ["POST", "reparto/entregas/:id/fallida", "reparto.ejecutar"],
-  ["POST", "reparto/entregas/:id/resolver", "logistica.gestionar"],
+  ["POST", "reparto/entregas/:id/resolver", ["reparto.ejecutar", "logistica.gestionar"]],
+  ["POST", "reparto/recorridos/:id/ubicacion", "reparto.ejecutar"],
 
   // Notificaciones, reportes y auditoría
   ["GET", "notificaciones", "notificaciones.gestionar"], ["POST", "notificaciones/:id/reintentar", "notificaciones.gestionar"],
@@ -107,8 +111,8 @@ const operaciones: readonly Operacion[] = [
 const patrones = operaciones.map(([metodo, ruta, permiso]) =>
   ({ metodo, permiso, patron: new RegExp(`^${ruta.replaceAll(":id", "\\d+")}$`) }));
 
-/** Devuelve el permiso que exige la operación, `null` si basta la sesión, o `undefined` si no está permitida. */
-export function permisoDe(metodo: string, ruta: string): string | null | undefined {
+/** Devuelve el permiso (o lista de permisos alternativos) que exige la operación, `null` si basta la sesión, o `undefined` si no está permitida. */
+export function permisoDe(metodo: string, ruta: string): string | readonly string[] | null | undefined {
   const op = patrones.find(p => p.metodo === metodo && p.patron.test(ruta));
   return op ? op.permiso : undefined;
 }

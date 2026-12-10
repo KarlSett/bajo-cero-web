@@ -43,7 +43,6 @@ export default async function Cuenta() {
         <PerfilCliente
           razonSocial={cliente?.razonSocial || sesion.nombre}
           telefono={cliente?.telefono || ""}
-          correo={cliente?.correo || ""}
         />
         <nav className={styles.cuentaNav}>
           <Link className={styles.botonPrincipal} href="/">

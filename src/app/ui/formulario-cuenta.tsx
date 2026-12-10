@@ -140,11 +140,11 @@ export default function FormularioCuenta({ modo, tipoLogin = "empleado" }: { mod
                   <>
                   <label>Usuario <input name="usuario" autoComplete="username" required maxLength={60} /></label>
                   <label>Contraseña <input name="contrasena" type="password" autoComplete={login ? "current-password" : "new-password"} required minLength={login ? undefined : 8} />
-                    {!login && <small>Mínimo 8 caracteres.</small>}
+                    {!login && <small>Mínimo 8 caracteres, con letras y números.</small>}
                   </label>
                   </>
                   {!login && <>
-                    <label>Teléfono <small>(opcional)</small><input name="telefono" type="tel" autoComplete="tel" maxLength={30} /></label>
+                    <label>Teléfono {!empleado && <small>(obligatorio)</small>}<input name="telefono" type="tel" autoComplete="tel" required={!empleado} minLength={empleado ? undefined : 6} maxLength={30} /></label>
                     <label>Correo <small>(opcional)</small><input name="correo" type="email" autoComplete="email" maxLength={120} /></label>
                   </>}
                   {empleado && <label>Rol de prueba

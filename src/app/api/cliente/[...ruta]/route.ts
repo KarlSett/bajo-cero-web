@@ -1,5 +1,5 @@
 import { rutaClientePermitida } from "@/lib/contrato-cliente";
-import { cerrarSesion, encabezadosApi, leerSesion } from "@/lib/sesion";
+import { cerrarSesion, encabezadosActor, leerSesion } from "@/lib/sesion";
 
 export const maxDuration = 60;
 
@@ -55,16 +55,14 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
       }
     }
 
+    const esStream = ruta.endsWith("/stream");
     const inicio = Date.now();
     const respuesta = await fetch(destino, {
       method: request.method,
-      headers: encabezadosApi({
-        "Content-Type": "application/json",
-        "X-Cliente-Id": String(sesion.id),
-      }),
+      headers: encabezadosActor(sesion, { "Content-Type": "application/json" }),
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       cache: "no-store",
-      signal: AbortSignal.timeout(55000),
+      signal: esStream ? request.signal : AbortSignal.timeout(55000),
     });
 
     const tipo = respuesta.headers.get("content-type") ?? "";
@@ -72,8 +70,9 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
       return new Response(respuesta.body, {
         headers: {
           "Content-Type": tipo,
-          "Content-Disposition": respuesta.headers.get("content-disposition") ?? "inline",
-          "Cache-Control": "no-store",
+          ...(esStream
+            ? { "Cache-Control": "no-cache", "X-Accel-Buffering": "no" }
+            : { "Content-Disposition": respuesta.headers.get("content-disposition") ?? "inline", "Cache-Control": "no-store" }),
         },
       });
     }
@@ -82,11 +81,12 @@ async function atender(request: Request, context: { params: Promise<{ ruta: stri
     if (respuesta.status === 401) await cerrarSesion();
     if (!respuesta.ok) {
       return Response.json(
-        { mensaje: datos.detail || datos.mensaje || "El servidor rechazó la operación.", errors: datos.errors },
+        { mensaje: datos.detail || datos.mensaje || "El servidor rechazó la operación.", code: datos.code, errors: datos.errors },
         { status: respuesta.status },
       );
     }
     return Response.json(datos, {
+      status: respuesta.status,
       headers: { "Cache-Control": "no-store", "Server-Timing": `render;dur=${Date.now() - inicio}` },
     });
   } catch {

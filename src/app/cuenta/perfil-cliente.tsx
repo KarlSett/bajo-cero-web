@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { apiCliente } from "@/lib/cliente";
+import { apiCliente, detalleCamposError } from "@/lib/cliente";
+import { moneda } from "../tienda/datos";
 import styles from "../tienda/tienda.module.css";
 
 type Direccion = {
@@ -9,93 +11,106 @@ type Direccion = {
   alias?: string;
   direccion: string;
   referencias?: string | null;
+  latitud?: number;
+  longitud?: number;
+  contactoRecepcion?: string | null;
+  telefonoRecepcion?: string | null;
+  zonaId?: number | null;
+  estado?: string;
+};
+
+type Saldos = {
+  tieneCreditoVigente?: boolean;
+  limiteCredito?: number;
+  deudaTotal?: number;
+  deudaVentasConfirmadas?: number;
+  pendientePedidosNoEntregados?: number;
+};
+
+type Notificacion = {
+  notificacionId: number;
+  pedidoClienteId?: number | null;
+  tipo?: string;
+  mensaje: string;
+  fechaHora?: string;
+  leida?: boolean;
 };
 
 type Props = {
   razonSocial: string;
   telefono: string;
-  correo: string;
 };
 
-function listaDe(datos: unknown): Direccion[] {
-  if (Array.isArray(datos)) return datos as Direccion[];
+function listaDe<T>(datos: unknown): T[] {
+  if (Array.isArray(datos)) return datos as T[];
   if (datos && typeof datos === "object") {
     const obj = datos as Record<string, unknown>;
-    if (Array.isArray(obj.items)) return obj.items as Direccion[];
-    if (Array.isArray(obj.direcciones)) return obj.direcciones as Direccion[];
+    if (Array.isArray(obj.items)) return obj.items as T[];
+    if (Array.isArray(obj.direcciones)) return obj.direcciones as T[];
   }
   return [];
 }
 
-export default function PerfilCliente({ razonSocial, telefono, correo }: Props) {
-  const [nombre, setNombre] = useState(razonSocial);
-  const [tel, setTel] = useState(telefono);
-  const [mail, setMail] = useState(correo);
-  const [canal, setCanal] = useState("whatsapp");
+export default function PerfilCliente({ razonSocial, telefono }: Props) {
   const [direcciones, setDirecciones] = useState<Direccion[]>([]);
-  const [cargandoDirs, setCargandoDirs] = useState(true);
+  const [saldos, setSaldos] = useState<Saldos | null>(null);
+  const [notificaciones, setNotificaciones] = useState<Notificacion[]>([]);
+  const [cargando, setCargando] = useState(true);
   const [alias, setAlias] = useState("Casa");
   const [dirTexto, setDirTexto] = useState("");
   const [referencias, setReferencias] = useState("");
-  const [guardandoPerfil, setGuardandoPerfil] = useState(false);
+  const [contactoRec, setContactoRec] = useState(razonSocial);
+  const [telefonoRec, setTelefonoRec] = useState(telefono);
   const [guardandoDir, setGuardandoDir] = useState(false);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState("");
+  const [erroresCampos, setErroresCampos] = useState<string[]>([]);
 
   useEffect(() => {
     let activo = true;
-    apiCliente<unknown>("clientes/yo/direcciones")
-      .then((res) => {
-        if (activo) setDirecciones(listaDe(res));
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (activo) setCargandoDirs(false);
-      });
+    Promise.allSettled([
+      apiCliente<unknown>("clientes/yo/direcciones"),
+      apiCliente<Saldos>("clientes/yo/saldos"),
+      apiCliente<unknown>("clientes/yo/notificaciones"),
+    ]).then(([rDirs, rSaldos, rNotifs]) => {
+      if (!activo) return;
+      if (rDirs.status === "fulfilled") {
+        setDirecciones(listaDe<Direccion>(rDirs.value).filter((d) => d.estado !== "inactiva"));
+      }
+      if (rSaldos.status === "fulfilled") {
+        setSaldos(rSaldos.value);
+      }
+      if (rNotifs.status === "fulfilled") {
+        setNotificaciones(listaDe<Notificacion>(rNotifs.value).slice(0, 8));
+      }
+      setCargando(false);
+    });
     return () => {
       activo = false;
     };
   }, []);
 
-  async function guardarPerfil(e: FormEvent) {
-    e.preventDefault();
-    setGuardandoPerfil(true);
-    setAviso("");
-    setError("");
-    try {
-      await apiCliente("clientes/yo", {
-        method: "PUT",
-        body: JSON.stringify({
-          razonSocial: nombre.trim(),
-          telefono: tel.trim() || null,
-          correo: mail.trim() || null,
-          preferidoCanal: canal,
-        }),
-      });
-      setAviso("Tus datos de contacto se actualizaron.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudieron actualizar tus datos.");
-    } finally {
-      setGuardandoPerfil(false);
-    }
-  }
-
   async function agregarDireccion(e: FormEvent) {
     e.preventDefault();
-    if (!dirTexto.trim()) return;
+    if (!dirTexto.trim() || !contactoRec.trim() || !telefonoRec.trim()) {
+      setError("Completa la dirección, persona de contacto y teléfono.");
+      return;
+    }
     setGuardandoDir(true);
     setAviso("");
     setError("");
+    setErroresCampos([]);
     try {
       const creada = await apiCliente<Direccion>("clientes/yo/direcciones", {
         method: "POST",
         body: JSON.stringify({
-          alias: alias.trim() || "Principal",
+          alias: alias.trim() || "Casa",
           direccion: dirTexto.trim(),
           referencias: referencias.trim() || null,
+          contactoRecepcion: contactoRec.trim(),
+          telefonoRecepcion: telefonoRec.trim(),
           latitud: -19.0332,
           longitud: -65.2627,
-          estado: "activa",
         }),
       });
       setDirecciones((prev) => [...prev, creada]);
@@ -104,29 +119,63 @@ export default function PerfilCliente({ razonSocial, telefono, correo }: Props) 
       setAviso("Dirección agregada.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo agregar la dirección.");
+      setErroresCampos(detalleCamposError(err));
     } finally {
       setGuardandoDir(false);
     }
   }
 
-  async function quitarDireccion(id: number) {
+  async function desactivarDireccion(d: Direccion) {
+    const id = d.direccionId ?? d.id;
+    if (id === undefined) return;
     setAviso("");
     setError("");
+    setErroresCampos([]);
     try {
-      await apiCliente(`clientes/yo/direcciones/${id}`, { method: "DELETE" });
-      setDirecciones((prev) => prev.filter((d) => (d.direccionId ?? d.id) !== id));
-      setAviso("Dirección eliminada.");
+      await apiCliente(`clientes/yo/direcciones/${id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          alias: d.alias ?? "Casa",
+          direccion: d.direccion,
+          referencias: d.referencias ?? null,
+          latitud: d.latitud ?? -19.0332,
+          longitud: d.longitud ?? -65.2627,
+          contactoRecepcion: d.contactoRecepcion || razonSocial,
+          telefonoRecepcion: d.telefonoRecepcion || telefono || "00000000",
+          zonaId: d.zonaId ?? null,
+          estado: "inactiva",
+        }),
+      });
+      setDirecciones((prev) => prev.filter((x) => (x.direccionId ?? x.id) !== id));
+      setAviso("Dirección desactivada.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo eliminar la dirección.");
+      setError(err instanceof Error ? err.message : "No se pudo desactivar la dirección.");
+      setErroresCampos(detalleCamposError(err));
+    }
+  }
+
+  async function marcarLeida(id: number) {
+    try {
+      await apiCliente(`clientes/yo/notificaciones/${id}/leer`, { method: "POST", body: "{}" });
+      setNotificaciones((prev) => prev.map((n) => (n.notificacionId === id ? { ...n, leida: true } : n)));
+    } catch {
+      // Ignorar si ya fue marcada.
     }
   }
 
   return (
     <div style={{ display: "grid", gap: 24, marginTop: 28 }}>
       {error && (
-        <p role="alert" className={`${styles.mensaje} ${styles.error}`}>
-          {error}
-        </p>
+        <div role="alert" className={`${styles.mensaje} ${styles.error}`}>
+          <strong>{error}</strong>
+          {erroresCampos.length > 0 && (
+            <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+              {erroresCampos.map((c, i) => (
+                <li key={i}>{c}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {aviso && (
         <p role="status" className={styles.mensaje}>
@@ -134,67 +183,58 @@ export default function PerfilCliente({ razonSocial, telefono, correo }: Props) 
         </p>
       )}
 
+      {saldos && (
+        <section className={styles.resumen}>
+          <h2>Saldos y crédito</h2>
+          <dl className={styles.datosCuenta}>
+            <div>
+              <dt>Deuda total</dt>
+              <dd>{moneda(saldos.deudaTotal ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Por pagar en pedidos pendientes</dt>
+              <dd>{moneda(saldos.pendientePedidosNoEntregados ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Crédito empresarial</dt>
+              <dd>
+                {saldos.tieneCreditoVigente
+                  ? `Activo · Límite ${moneda(saldos.limiteCredito ?? 0)}`
+                  : "Sin crédito activo"}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      )}
+
       <div className={styles.carritoGrid}>
         <section className={styles.resumen}>
-          <h2>Actualizar datos de contacto</h2>
-          <form onSubmit={guardarPerfil} style={{ display: "grid", gap: 12 }}>
-            <label style={{ display: "grid", gap: 6 }}>
-              <span>Nombre o razón social</span>
-              <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
-            </label>
-            <label style={{ display: "grid", gap: 6 }}>
-              <span>Teléfono</span>
-              <input type="tel" value={tel} onChange={(e) => setTel(e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 6 }}>
-              <span>Correo</span>
-              <input type="email" value={mail} onChange={(e) => setMail(e.target.value)} />
-            </label>
-            <label style={{ display: "grid", gap: 6 }}>
-              <span>Canal de avisos</span>
-              <select value={canal} onChange={(e) => setCanal(e.target.value)}>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="correo">Correo electrónico</option>
-              </select>
-            </label>
-            <button type="submit" className={styles.botonPrincipal} disabled={guardandoPerfil}>
-              {guardandoPerfil ? "Guardando…" : "Guardar cambios"}
-            </button>
-          </form>
-        </section>
-
-        <section className={styles.resumen}>
           <h2>Mis direcciones</h2>
-          {cargandoDirs ? (
+          {cargando ? (
             <p>Cargando direcciones…</p>
           ) : direcciones.length > 0 ? (
             <ul style={{ listStyle: "none", padding: 0, margin: "0 0 18px", display: "grid", gap: 10 }}>
-              {direcciones.map((d, i) => {
-                const id = d.direccionId ?? d.id;
-                return (
-                  <li
-                    key={id ?? i}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 12,
-                      alignItems: "center",
-                      paddingBottom: 10,
-                      borderBottom: "1px solid var(--tienda-borde, #dce7ed)",
-                    }}
-                  >
-                    <span>
-                      <strong>{d.alias || "Dirección"}</strong> — {d.direccion}
-                      {d.referencias ? ` (${d.referencias})` : ""}
-                    </span>
-                    {id !== undefined && (
-                      <button type="button" className={styles.quitar} onClick={() => quitarDireccion(id)}>
-                        Quitar
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
+              {direcciones.map((d, i) => (
+                <li
+                  key={d.direccionId ?? d.id ?? i}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    alignItems: "center",
+                    paddingBottom: 10,
+                    borderBottom: "1px solid var(--tienda-borde, #dce7ed)",
+                  }}
+                >
+                  <span>
+                    <strong>{d.alias || "Dirección"}</strong> — {d.direccion}
+                    {d.referencias ? ` (${d.referencias})` : ""}
+                  </span>
+                  <button type="button" className={styles.quitar} onClick={() => desactivarDireccion(d)}>
+                    Quitar
+                  </button>
+                </li>
+              ))}
             </ul>
           ) : (
             <p>Aún no registraste direcciones de entrega.</p>
@@ -204,10 +244,63 @@ export default function PerfilCliente({ razonSocial, telefono, correo }: Props) 
             <input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="Alias (Casa, Oficina…)" required />
             <input value={dirTexto} onChange={(e) => setDirTexto(e.target.value)} placeholder="Dirección completa" required />
             <input value={referencias} onChange={(e) => setReferencias(e.target.value)} placeholder="Referencias (opcional)" />
+            <input value={contactoRec} onChange={(e) => setContactoRec(e.target.value)} placeholder="Persona que recibe" required />
+            <input
+              value={telefonoRec}
+              onChange={(e) => setTelefonoRec(e.target.value)}
+              type="tel"
+              placeholder="Teléfono de quien recibe"
+              required
+            />
             <button type="submit" className={styles.botonSecundario} disabled={guardandoDir}>
               {guardandoDir ? "Agregando…" : "+ Agregar dirección"}
             </button>
           </form>
+        </section>
+
+        <section className={styles.resumen}>
+          <h2>Avisos recientes</h2>
+          {cargando ? (
+            <p>Cargando avisos…</p>
+          ) : notificaciones.length > 0 ? (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 12 }}>
+              {notificaciones.map((n) => (
+                <li
+                  key={n.notificacionId}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    alignItems: "center",
+                    paddingBottom: 10,
+                    borderBottom: "1px solid var(--tienda-borde, #dce7ed)",
+                  }}
+                >
+                  <span>
+                    {n.pedidoClienteId ? (
+                      <>
+                        <Link href={`/pedidos/${n.pedidoClienteId}`}>Pedido #{n.pedidoClienteId}</Link>:{" "}
+                      </>
+                    ) : null}
+                    {n.mensaje}
+                    {n.fechaHora ? (
+                      <>
+                        <br />
+                        <small>{new Date(n.fechaHora).toLocaleString("es-BO")}</small>
+                      </>
+                    ) : null}
+                  </span>
+                  {!n.leida && (
+                    <button type="button" className={styles.quitar} onClick={() => marcarLeida(n.notificacionId)}>
+                      Marcar leída
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Aquí verás las actualizaciones de tus pedidos y pagos.</p>
+          )}
         </section>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
-type Identidad = { tipo: "cliente" | "empleado"; id: number; usuario: string; nombre: string; cliente?: { tipo: string; razonSocial: string; ci: string; nit: string; telefono: string; correo: string } };
+type Identidad = { tipo: "cliente" | "empleado"; id: number; usuario: string; nombre: string; token?: string; cliente?: { tipo: string; razonSocial: string; ci: string; nit: string; telefono: string; correo: string } };
 const nombreContexto = Buffer.from("bajocero-sesion-v1");
 
 function clave() {
@@ -14,8 +14,8 @@ export function cifrarSesion(sesion: Identidad, vence: number): string {
   const cifrador = createCipheriv("aes-256-gcm", clave(), iv);
   cifrador.setAAD(nombreContexto);
   // La cookie contiene identidad mínima; los permisos vigentes se consultan a Render.
-  const { tipo, id, usuario, nombre, cliente } = sesion;
-  const contenido = Buffer.from(JSON.stringify({ sesion: { tipo, id, usuario, nombre, ...(cliente && { cliente }) }, vence }));
+  const { tipo, id, usuario, nombre, token, cliente } = sesion;
+  const contenido = Buffer.from(JSON.stringify({ sesion: { tipo, id, usuario, nombre, ...(token && { token }), ...(cliente && { cliente }) }, vence }));
   const cifrado = Buffer.concat([cifrador.update(contenido), cifrador.final()]);
   const cookie = ["v1", iv.toString("base64url"), cifrador.getAuthTag().toString("base64url"), cifrado.toString("base64url")].join(".");
   if (cookie.length > 3800) throw new Error("Los datos de sesión exceden el tamaño permitido.");

@@ -1,4 +1,4 @@
-import { encabezadosApi, leerSesion } from "@/lib/sesion";
+import { encabezadosActor, encabezadosApi, leerSesion } from "@/lib/sesion";
 
 export const maxDuration = 30;
 
@@ -9,18 +9,13 @@ export async function GET(request: Request) {
   }
   try {
     const sesion = await leerSesion();
-    const extra: Record<string, string> = {};
-    if (sesion) {
-      extra[sesion.tipo === "empleado" ? "X-Empleado-Id" : "X-Cliente-Id"] = String(sesion.id);
-    }
-
     const destino = new URL("/api/logistica/zonas", base);
     const query = new URL(request.url).searchParams;
     for (const clave of ["estado", "vigentes"]) {
       if (query.has(clave) && query.get(clave)) destino.searchParams.set(clave, query.get(clave)!);
     }
     const respuesta = await fetch(destino, {
-      headers: encabezadosApi(extra),
+      headers: sesion ? encabezadosActor(sesion) : encabezadosApi(),
       cache: "no-store",
       signal: AbortSignal.timeout(25000),
     });

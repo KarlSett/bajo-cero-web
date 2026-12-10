@@ -75,7 +75,15 @@ export async function POST(
         return Response.json({ mensaje: "El servidor no devolvió un perfil válido para iniciar sesión." }, { status: 502 });
       }
       const nombres = (lista: unknown, campo: string): string[] => Array.isArray(lista) ? lista.flatMap((item) => typeof item === "string" ? [item] : item && typeof item[campo] === "string" ? [item[campo]] : []) : [];
-      const sesion: Sesion = { tipo, id, usuario: String(datos.usuario || cuerpo.usuario), nombre: String(datos.nombre || datos.usuario || cuerpo.usuario), roles: nombres(datos.roles, "nombre"), permisos: nombres(datos.permisos, "codigo") };
+      const sesion: Sesion = {
+        tipo,
+        id,
+        usuario: String(datos.usuario || cuerpo.usuario),
+        nombre: String(datos.nombre || datos.usuario || cuerpo.usuario),
+        ...(typeof datos.token === "string" && datos.token ? { token: datos.token } : {}),
+        roles: nombres(datos.roles, "nombre"),
+        permisos: nombres(datos.permisos, "codigo"),
+      };
       if (tipo === "cliente") sesion.cliente = {
         tipo: String(datos.cliente.tipo || ""), razonSocial: String(datos.cliente.razonSocial || sesion.nombre),
         ci: String(datos.cliente.ci || ""), nit: String(datos.cliente.nit || ""),

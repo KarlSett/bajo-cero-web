@@ -105,10 +105,18 @@ function ok(texto) { comprobaciones++; console.log('OK: ' + texto); }
   assert.equal(llamadas.at(-1).opciones.headers['X-Cliente-Id'],'15'); ok('Proxy de clientes envia X-Cliente-Id al crear pedidos.');
   assert.equal((await ejecutarCliente('clientes/yo/direcciones?pagina=1&secreto=x')).status,200);
   assert.equal(new URL(llamadas.at(-1).url).searchParams.has('secreto'),false); ok('Proxy de clientes filtra parametros no permitidos.');
+  assert.equal((await ejecutarCliente('pedidos/cotizar','POST',{ modalidad:'retiro', lineas:[{ formatoId:1, cantidadPaquetes:1 }] })).status,200);
+  assert.equal((await ejecutarCliente('pedidos/99/confirmar','POST',{})).status,200);
+  assert.equal((await ejecutarCliente('clientes/yo/ventas/1/pagos/qr','POST',{ importe:15 })).status,200); ok('Proxy de clientes habilita cotizar, confirmar pedido y pagos QR segun ENDPOINTS.md.');
+  await sesion.guardarSesion({ ...usuario, tipo:'cliente', id: 15, token:'jwt-secreto-prueba', roles:[], permisos:[] });
+  assert.equal((await ejecutarCliente('clientes/yo/saldos')).status,200);
+  assert.equal(llamadas.at(-1).opciones.headers['Authorization'],'Bearer jwt-secreto-prueba');
+  assert.equal(llamadas.at(-1).opciones.headers['X-Cliente-Id'],undefined);
   const llamadasAntesLigera = llamadas.length;
   const resLigera = await sesionRuta.GET(new Request('http://localhost:3000/api/sesion?ligera=1'));
-  assert.equal(resLigera.status,200); assert.equal((await resLigera.json()).sesion.id,15);
-  assert.equal(llamadas.length,llamadasAntesLigera); ok('Sesion ligera responde desde cookie cifrada sin consultar Render.');
+  const datosLigera = await resLigera.json();
+  assert.equal(resLigera.status,200); assert.equal(datosLigera.sesion.id,15); assert.equal(datosLigera.sesion.token,undefined);
+  assert.equal(llamadas.length,llamadasAntesLigera); ok('Sesion ligera envia JWT solo en servidor y nunca lo expone al navegador.');
   let conteoCache = 0;
   const [c1, c2] = await Promise.all([
     cacheServidor.obtenerConCache('prueba:coalescing', async () => ({ v: ++conteoCache }), { ttlMs: 5000 }),

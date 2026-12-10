@@ -1,4 +1,4 @@
-import { cerrarSesion, consultarContextoAuth, encabezadosApi, leerSesion } from "@/lib/sesion";
+import { cerrarSesion, consultarContextoAuth, encabezadosActor, leerSesion, sesionPublica } from "@/lib/sesion";
 
 export async function GET(request: Request) {
   const sesion = await leerSesion();
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
       return Response.json({ sesion: null, mensaje: "No se pudo verificar la sesión." }, { status: 503, headers: { "Cache-Control": "no-store" } });
     }
   }
-  return Response.json({ sesion }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ sesion: sesionPublica(sesion) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function DELETE(request: Request) {
@@ -32,7 +32,7 @@ export async function DELETE(request: Request) {
     // Intenta notificar el cierre al backend si expone /api/auth/logout, sin bloquear la salida local.
     await fetch(new URL("/api/auth/logout", base), {
       method: "POST",
-      headers: encabezadosApi({ [sesion.tipo === "empleado" ? "X-Empleado-Id" : "X-Cliente-Id"]: String(sesion.id) }),
+      headers: encabezadosActor(sesion),
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     }).catch(() => {});
